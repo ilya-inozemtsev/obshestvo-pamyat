@@ -43,5 +43,30 @@ window.SHOTS={
 "src": "shots/w-o-s-ru.jpg",
 "ts": "20120224031619",
 "host": "w-o-s.ru"
+},
+"Упячка": {
+"src": "shots/upyachka-ru.jpg",
+"ts": "20070419044913",
+"host": "upyachka.ru"
+},
+"ЖЖ": {
+"src": "shots/livejournal-com.jpg",
+"ts": "19991127092624",
+"host": "livejournal.com"
+},
+"Beon.ru": {
+"src": "shots/beon-ru.jpg",
+"ts": "20030422201223",
+"host": "beon.ru"
+},
+"ICQ": {
+"src": "shots/icq-com.jpg",
+"ts": "19970408062228",
+"host": "icq.com"
+},
+"Diary.ru": {
+"src": "shots/diary-ru.jpg",
+"ts": "20021125080026",
+"host": "diary.ru"
 }
 };

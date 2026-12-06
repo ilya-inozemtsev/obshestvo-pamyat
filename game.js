@@ -17,13 +17,30 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = a => a[Math.floor(Math.random() * a.length)];
 
 // места, где сидят коты (x, y — точка лап)
-const SPOTS = [
+let SPOTS = [
   { x: 60, y: 392 }, { x: 150, y: 392 }, { x: 500, y: 392 }, { x: 585, y: 392 },   // забор
   { x: 205, y: 252 }, { x: 440, y: 252 },                                           // перила балкона
   { x: 250, y: 118 }, { x: 395, y: 118 }, { x: 322, y: 96 },                        // крыша
   { x: 520, y: 150 }, { x: 110, y: 170 },                                           // труба, соседняя крыша
   { x: 590, y: 300 }                                                                // мусорный бак
 ];
+// места на перерисованном фоне по скриншоту (img/cat-bg.jpg)
+const SPOTS_ART = [
+  { x: 185, y: 198 }, { x: 292, y: 196 }, { x: 420, y: 196 },                       // крыша
+  { x: 179, y: 364 }, { x: 246, y: 350 }, { x: 310, y: 357 }, { x: 377, y: 350 }, { x: 444, y: 341 }, // подоконники
+  { x: 112, y: 238 }, { x: 538, y: 202 },                                           // обломки труб
+  { x: 46, y: 304 }, { x: 88, y: 295 }, { x: 566, y: 317 },                         // забор и калитка
+  { x: 488, y: 426 }, { x: 300, y: 470 }                                            // ведро, цоколь
+];
+// картинки: фон и коты (обычный и мокрый) — по 4 расцветки
+const ART = { bg: null, cats: [], wet: [] };
+const loadImg = src => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+Promise.all([loadImg('img/cat-bg.jpg'), ...[0, 1, 2, 3].map(i => loadImg(`img/cat-${i}.png`)), ...[0, 1, 2, 3].map(i => loadImg(`img/cat-${i}-wet.png`))])
+  .then(([bg, ...c]) => {
+    if (!bg || c.some(x => !x)) return;
+    ART.bg = bg; ART.cats = c.slice(0, 4); ART.wet = c.slice(4); SPOTS = SPOTS_ART;
+    if (!S || mode !== 'play') draw();
+  });
 const COLORS = [['#8a8a8a', '#5c5c5c'], ['#e08a2e', '#a85d14'], ['#2b2b2b', '#111'], ['#f2efe6', '#c9c3b4'], ['#b07a4a', '#6e4826']];
 
 let S = null, raf = 0, last = 0, mouse = { x: W / 2, y: H / 2 }, paused = false, mode = 'title';
@@ -49,22 +66,22 @@ function spawnCat() {
   const i = freeSpot(); if (i === null) return;
   const sp = SPOTS[i], col = pick(COLORS);
   S.cats.push({ spot: i, x: sp.x, y: sp.y + 30, ty: sp.y, hits: 0, frozen: 0, meow: rnd(.3, 1.2), say: 0,
-    t: 0, leaving: false, vx: 0, dir: Math.random() < .5 ? -1 : 1, col, hopIn: rnd(4, 8) / S.catSpeed, appear: 0 });
+    t: 0, leaving: false, vx: 0, dir: Math.random() < .5 ? -1 : 1, col, kind: Math.floor(Math.random() * 4), hopIn: rnd(4, 8) / S.catSpeed, appear: 0 });
   S.toSpawn--;
 }
 function throwWater(x, y) {
   if (mode !== 'play' || paused) return;
-  S.drops.push({ sx: 322, sy: 230, x, y, t: 0 });
+  S.drops.push(ART.bg ? { sx: x < W / 2 ? 120 : 520, sy: H + 20, x, y, t: 0 } : { sx: 322, sy: 230, x, y, t: 0 });
 }
 function hitAt(x, y) {
   let hit = null;
   for (const c of S.cats) {
     if (c.leaving || c.appear < 1) continue;
-    if (Math.abs(x - c.x) < 30 && y > c.y - 50 && y < c.y + 6) { hit = c; break; }
+    const hw = ART.bg ? 28 : 30, hh = ART.bg ? 72 : 50;
+    if (Math.abs(x - c.x) < hw && y > c.y - hh && y < c.y + 6) { hit = c; break; }
   }
   S.splashes.push({ x, y, t: 0 });
   if (!hit) return;
-  if (hit.frozen > 0) { addText(x, y - 30, 'уже мокрый', '#9cf'); return; }
   hit.hits++; hit.frozen = 1.6; hit.say = 0;
   S.score += 5; addText(hit.x, hit.y - 60, '+5', '#fff');
   if (hit.hits >= 3) {
@@ -174,6 +191,7 @@ function fence() {
   ctx.fillStyle = '#4c6b4f'; ctx.fillRect(565, 300, 52, 60); ctx.fillStyle = '#3b553e'; ctx.fillRect(560, 296, 62, 8);
 }
 function cat(c) {
+  if (ART.bg) return catSprite(c);
   ctx.save(); ctx.translate(c.x, c.y); ctx.scale(c.leaving ? (c.vx > 0 ? -1 : 1) : c.dir, 1);
   const s = .75 + .25 * c.appear, wet = c.frozen > 0;
   ctx.scale(s, s);
@@ -215,6 +233,29 @@ function cat(c) {
     ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx, by, 56, 22, 8) : ctx.rect(bx, by, 56, 22); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#000'; ctx.font = 'bold 13px "Comic Sans MS", Tahoma, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(c.word || 'МЯУ!', bx + 28, by + 11);
+  }
+}
+function catSprite(c) {
+  const wet = c.frozen > 0 || c.leaving, img = (wet ? ART.wet : ART.cats)[c.kind];
+  const h = 74 * (.7 + .3 * c.appear), w = img.width * h / img.height;
+  const yowl = !wet && c.say > 0 ? 1 + Math.sin(c.t * 30) * .04 : 1;       // трясётся, когда орёт
+  ctx.save(); ctx.translate(c.x, c.y);
+  if (c.leaving) { ctx.rotate((c.vx > 0 ? 1 : -1) * .5); ctx.globalAlpha = Math.max(0, 1 - Math.abs(c.x - SPOTS[c.spot].x) / 260); }
+  ctx.scale(c.dir, yowl);
+  ctx.drawImage(img, -w / 2, -h, w, h);
+  ctx.restore();
+  if (!c.leaving) {
+    for (let i = 0; i < 3; i++) {
+      ctx.fillStyle = i < c.hits ? '#4fb7ff' : 'rgba(255,255,255,.55)'; ctx.strokeStyle = '#000'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(c.x - 10 + i * 10, c.y - h - 8, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+  }
+  if (c.say > 0 && !c.leaving) {
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 2;
+    const bx = c.x + (c.x > W / 2 ? -86 : 22), by = c.y - h - 4;
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx, by, 60, 22, 8) : ctx.rect(bx, by, 60, 22); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#000'; ctx.font = 'bold 13px "Comic Sans MS", Tahoma, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(c.word || 'МЯУ!', bx + 30, by + 11);
   }
 }
 function water() {
@@ -268,11 +309,18 @@ function panel(title, lines, btn) {
   }
 }
 function draw() {
-  sky(); house();
-  if (S) S.cats.filter(c => SPOTS[c.spot].y < 300 && !c.leaving).forEach(cat);
-  player();
-  fence();
-  if (S) { S.cats.filter(c => SPOTS[c.spot].y >= 300 || c.leaving).forEach(cat); water(); hud();
+  ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+  if (ART.bg) {
+    ctx.drawImage(ART.bg, 0, 0, W, H);
+    if (S) [...S.cats].sort((a, b) => a.y - b.y).forEach(cat);
+  } else {
+    sky(); house();
+    if (S) S.cats.filter(c => SPOTS[c.spot].y < 300 && !c.leaving).forEach(cat);
+    player();
+    fence();
+    if (S) S.cats.filter(c => SPOTS[c.spot].y >= 300 || c.leaving).forEach(cat);
+  }
+  if (S) { water(); hud();
     S.texts.forEach(t => { ctx.globalAlpha = Math.max(0, t.life); ctx.fillStyle = t.c; ctx.font = 'bold 16px Tahoma'; ctx.textAlign = 'center'; ctx.fillText(t.t, t.x, t.y); ctx.globalAlpha = 1; });
   }
   if (mode === 'title') panel('МАРТОВСКИЙ КОТ', ['Полно кошек мешают вам спать.', 'Облейте каждую котяру водой три раза —', 'одно попадание её парализует.', 'С каждым уровнем котов больше, а ночь короче.'], 'НАЧАТЬ');
