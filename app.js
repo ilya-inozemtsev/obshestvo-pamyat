@@ -99,12 +99,20 @@ function buildHero() {
 // ---------- бегущая строка ----------
 function buildTicker() {
   const items = [
-    'Imgur удаляет старые картинки и анонимные загрузки', 'Gfycat закрылся — 2023', 'ICQ отключили — 2024',
-    'Udaff.com ушёл в офлайн', 'Крупные медиа закрывают доступ Wayback Machine', 'Vine живёт только в нарезках на YouTube',
-    'Ссылки Gawker работают только через архивы', 'Pocket закрыт — 2025', 'TJ закрылся — 2023', 'Google Reader — 2013, всё ещё больно',
-    'Народ.ру переехал в никуда — 2013', 'Flash Player — всё, 2020'
+    ['Imgur удаляет старые картинки и анонимные загрузки — 2023', 'https://www.pcgamer.com/more-of-the-internet-could-disappear-as-load-bearing-image-host-imgur-announces-deletion-of-old-content-and-nsfw-images'],
+    ['Gfycat закрылся — 2023', 'https://techcrunch.com/2023/07/05/gfycat-shuts-down-on-september-1'],
+    ['ICQ отключили — 2024', 'https://www.comnews.ru/content/233964/2024-06-26/2024-w26/1010/icq-prekratila-rabotu'],
+    ['Udaff.com ушёл в офлайн — 2026', 'https://www.kommersant.ru/doc/8624222'],
+    ['Крупные медиа закрывают доступ Wayback Machine — 2026', 'https://www.niemanlab.org/2026/01/news-publishers-limit-internet-archive-access-due-to-ai-scraping-concerns/'],
+    ['Vine закрыли, он живёт только в нарезках на YouTube — 2017', 'https://www.engadget.com/2017-01-04-vine-closes-january-17.html'],
+    ['Ссылки Gawker работают только через архивы', 'https://wiki.archiveteam.org/index.php/Gawker'],
+    ['Pocket закрыт — 2025', 'https://support.mozilla.org/en-US/kb/future-of-pocket'],
+    ['TJ закрылся — 2022', 'https://meduza.io/news/2022/09/10/izdanie-tjournal-zakrylos-posle-11-let-raboty'],
+    ['Google Reader — 2013, всё ещё больно', 'https://googleblog.blogspot.com/2013/03/a-second-spring-of-cleaning.html'],
+    ['Яндекс отдал Народ.ру в uCoz — 2013', 'https://www.comnews.ru/content/70033/2013-02-01/yandeks-peredaet-servis-hostinga-saytov-yandeksnarod-storonney-kompanii'],
+    ['Flash Player — всё, 2020', 'https://www.adobe.com/products/flashplayer/end-of-life.html']
   ];
-  const html = items.map(t => `<span>${esc(t)}</span>`).join('');
+  const html = items.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join('');
   $('#ticker').innerHTML = html + html;
 }
 
@@ -166,7 +174,7 @@ function buildGrid() {
       t.insertAdjacentHTML('beforeend', `<span class="tname">${esc(s.name)}</span>`);
       const box = document.createElement('span'); box.className = 'logo-box'; box.appendChild(lg); t.appendChild(box);
     } else t.appendChild(wordArt(s));
-    t.insertAdjacentHTML('beforeend', `<span class="cap"><span>${esc(s.cat)}</span><span>×${s.n}</span></span>`);
+    t.insertAdjacentHTML('beforeend', `<span class="cap"><span>${esc(s.cat)}</span></span>`);
     t.addEventListener('click', () => openModal(s.id));
     frag.appendChild(t);
   });
@@ -206,7 +214,6 @@ function openModal(id) {
   ml.hidden = !li;
   $('#m-logo-src').innerHTML = L ? `логотип: ${L.ref ? `<a href="${esc(L.ref)}" target="_blank" rel="noopener">${esc(L.from)}</a>` : esc(L.from)}` : '';
   $('#m-cat').textContent = s.cat;
-  $('#m-n').textContent = `упоминаний в ответах: ${s.n}`;
   $('#m-text').textContent = s.text;
   $('#m-years').textContent = s.years;
   $('#m-aka').textContent = s.aka || s.full;
@@ -253,28 +260,59 @@ function randomGlitches() {
   }, 1100);
 }
 
-// ---------- олимпийская сетка ----------
-const SIZE = 16;
-const ROUND_NAMES = ['1/8 финала', 'Четвертьфинал', 'Полуфинал', 'Финал'];
-const B = { rounds: [], r: 0, m: 0, used: new Set(), champ: null };
-function weightedPick(exclude) {
-  const pool = SITES.filter(s => !exclude.has(s.id));
-  if (!pool.length) return null;
-  const tot = pool.reduce((a, s) => a + Math.sqrt(s.n) + 0.6, 0);
-  let r = Math.random() * tot;
-  for (const s of pool) { r -= Math.sqrt(s.n) + 0.6; if (r <= 0) return s; }
-  return pool[pool.length - 1];
+// ---------- сетка из всех явлений ----------
+// все SITES в одной сетке на выбывание; лишние места — «проход без пары» для самых популярных
+const SHOTS = window.SHOTS || {};
+const BKEY = 'pamyat_bracket_v2';
+const N = SITES.length;
+const SLOTS = 1 << Math.ceil(Math.log2(Math.max(2, N)));
+const NR = Math.log2(SLOTS);              // раундов
+const TOTAL_PAIRS = N - 1;                 // реальных выборов
+const roundName = r => { const m = SLOTS >> (r + 1); return m === 1 ? 'Финал' : m === 2 ? 'Полуфинал' : m === 4 ? 'Четвертьфинал' : `1/${m} финала`; };
+const byId = id => (id === null || id === undefined) ? null : SITES[id];
+const B = { rounds: [], champ: null };   // rounds[r] = [{a,b,w}] (id или null)
+const isReal = m => m.a !== null && m.b !== null;
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function save() { try { localStorage.setItem(BKEY, JSON.stringify({ n: N, rounds: B.rounds.map(r => r.map(m => [m.a, m.b, m.w])) })); } catch (e) {} }
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem(BKEY) || 'null');
+    if (!d || d.n !== N || !Array.isArray(d.rounds) || !d.rounds.length) return false;
+    B.rounds = d.rounds.map(r => r.map(([a, b, w]) => ({ a, b, w })));
+    return true;
+  } catch (e) { return false; }
 }
-function bracketStart() {
-  B.used = new Set(); B.rounds = []; B.r = 0; B.m = 0; B.champ = null;
-  const seeds = [];
-  for (let i = 0; i < SIZE; i++) { const s = weightedPick(B.used); B.used.add(s.id); seeds.push(s); }
-  seeds.sort(() => Math.random() - 0.5);
-  B.rounds.push(Array.from({ length: SIZE / 2 }, (_, i) => ({ a: seeds[i * 2], b: seeds[i * 2 + 1], w: null })));
+function bracketStart(fresh) {
+  B.champ = null;
+  if (fresh || !load()) {
+    const byes = SLOTS - N;
+    const ranked = SITES.map(s => ({ id: s.id, k: s.n + Math.random() * 1.5 })).sort((x, y) => y.k - x.k).map(x => x.id);
+    const seeded = ranked.slice(0, byes), rest = shuffle(ranked.slice(byes));
+    const r0 = seeded.map(id => ({ a: id, b: null, w: id }));
+    for (let i = 0; i < rest.length; i += 2) r0.push({ a: rest[i], b: rest[i + 1], w: null });
+    B.rounds = [shuffle(r0)];
+    advanceRounds(); save();
+  }
+  const last = B.rounds[B.rounds.length - 1];
+  if (last.length === 1 && last[0].w !== null) { B.champ = byId(last[0].w); duelFinish(true); return; }
   $('#duel-stage').hidden = false; $('#duel-result').hidden = true;
   duelRender();
 }
-const matchesDone = () => B.rounds.reduce((a, r) => a + r.filter(m => m.w).length, 0);
+// если раунд сыгран — собрать следующий
+function advanceRounds() {
+  for (;;) {
+    const last = B.rounds[B.rounds.length - 1];
+    if (last.some(m => m.w === null) || last.length === 1) return;
+    const nx = [];
+    for (let i = 0; i < last.length; i += 2) nx.push({ a: last[i].w, b: last[i + 1].w, w: null });
+    B.rounds.push(nx);
+  }
+}
+function currentMatch() {
+  for (let r = 0; r < B.rounds.length; r++) { const i = B.rounds[r].findIndex(m => m.w === null); if (i >= 0) return { r, i, m: B.rounds[r][i] }; }
+  return null;
+}
+const pairsDone = () => B.rounds.reduce((a, r) => a + r.filter(m => isReal(m) && m.w !== null).length, 0);
 function duelCard(btn, s) {
   btn.innerHTML = '';
   const dl = document.createElement('div'); dl.className = 'dl'; const li = logoImg(s, 'd-img'); if (li) { dl.appendChild(li); btn.appendChild(dl); }
@@ -285,68 +323,101 @@ function duelCard(btn, s) {
   requestAnimationFrame(() => fit(dn.firstChild, dn, 50, 12));
 }
 function duelRender() {
-  const round = B.rounds[B.r], match = round[B.m];
-  $('#duel-title').textContent = `сетка.exe — ${ROUND_NAMES[B.r].toLowerCase()}, матч ${B.m + 1} из ${round.length}`;
-  $('#round-name').innerHTML = `<b>${ROUND_NAMES[B.r]}</b> · матч ${B.m + 1} из ${round.length}`;
-  $('#duel-progress').style.width = (matchesDone() / (SIZE - 1) * 100) + '%';
-  duelCard($('#duel-a'), match.a); duelCard($('#duel-b'), match.b);
-  $('#duel-skip').hidden = B.r > 0;
-  $('#duel-reseed').hidden = matchesDone() > 0;
+  const c = currentMatch(); if (!c) return;
+  const round = B.rounds[c.r], real = round.filter(isReal), k = real.indexOf(c.m) + 1, done = pairsDone();
+  $('#duel-title').textContent = `сетка.exe — ${roundName(c.r).toLowerCase()}`;
+  $('#round-name').innerHTML = `<b>${roundName(c.r)}</b> · пара ${k} из ${real.length}`;
+  $('#duel-count').textContent = `пара ${done + 1} из ${TOTAL_PAIRS}`;
+  $('#duel-left').textContent = `осталось в игре: ${N - done}`;
+  $('#duel-progress').style.width = (done / TOTAL_PAIRS * 100) + '%';
+  duelCard($('#duel-a'), byId(c.m.a)); duelCard($('#duel-b'), byId(c.m.b));
+  $('#duel-reseed').hidden = done === 0;
   renderBracket();
 }
+// двусторонняя сетка: левая половина идёт слева направо, правая — справа налево, финал в центре
 function renderBracket() {
-  const cols = ROUND_NAMES.map((name, r) => {
-    const n = SIZE >> (r + 1), round = B.rounds[r] || [];
-    const cells = Array.from({ length: n }, (_, i) => {
-      const m = round[i];
-      const cur = m && r === B.r && i === B.m && !B.champ;
-      const row = s => !s ? '<span class="bk-name bk-empty">—</span>' :
-        `<span class="bk-name${m.w ? (m.w === s ? ' bk-win' : ' bk-lose') : ''}">${esc(s.name)}</span>`;
-      return `<div class="bk-match${cur ? ' bk-cur' : ''}">${row(m && m.a)}${row(m && m.b)}</div>`;
-    }).join('');
-    return `<div class="bk-col"><div class="bk-head">${name}</div><div class="bk-cells">${cells}</div></div>`;
-  });
-  cols.push(`<div class="bk-col bk-champ-col"><div class="bk-head">Победитель</div><div class="bk-cells"><div class="bk-match bk-champ">${B.champ ? esc(B.champ.name) : '?'}</div></div></div>`);
-  $('#bracket').innerHTML = cols.join('');
+  const c = currentMatch();
+  const nm = id => { const s = byId(id); return s ? esc(s.name) : ''; };
+  const cell = (m, r, i) => {
+    const cur = c && c.r === r && c.i === i;
+    if (!m) return `<div class="bk-m"><span class="bk-n bk-e">&nbsp;</span><span class="bk-n bk-e">&nbsp;</span></div>`;
+    if (r === 0 && m.b === null) return `<div class="bk-m bk-bye"><span class="bk-n bk-w" title="${nm(m.a)}">${nm(m.a)}</span></div>`;
+    const row = id => id === null ? '<span class="bk-n bk-e">&nbsp;</span>' :
+      `<span class="bk-n${m.w !== null ? (m.w === id ? ' bk-w' : ' bk-l') : ''}" title="${nm(id)}">${nm(id)}</span>`;
+    return `<div class="bk-m${cur ? ' bk-cur' : ''}">${row(m.a)}${row(m.b)}</div>`;
+  };
+  const col = (r, half, side) => {
+    const total = SLOTS >> (r + 1), per = total / 2, from = half * per;
+    const round = B.rounds[r] || [];
+    let cells = '';
+    for (let i = from; i < from + per; i++) cells += cell(round[i], r, i);
+    return `<div class="bk-c bk-s${side}"><div class="bk-h">${r === 0 ? 'старт' : roundName(r)}</div><div class="bk-cells">${cells}</div></div>`;
+  };
+  const cols = [];
+  for (let r = 0; r < NR - 1; r++) cols.push(col(r, 0, 'l'));
+  const fin = (B.rounds[NR - 1] || [])[0];
+  cols.push(`<div class="bk-c bk-mid"><div class="bk-h">Финал</div><div class="bk-cells">${cell(fin, NR - 1, 0)}<div class="bk-champ">${B.champ ? esc(B.champ.name) : '?'}</div></div></div>`);
+  for (let r = NR - 2; r >= 0; r--) cols.push(col(r, 1, 'r'));
+  const el = $('#bracket'); el.innerHTML = cols.join('');
+  el.style.setProperty('--cols', cols.length);
+  const cur = $('.bk-cur', el), sc = el.parentElement;
+  if (cur && sc.scrollWidth > sc.clientWidth) {
+    const cr = cur.getBoundingClientRect(), sr = sc.getBoundingClientRect();
+    sc.scrollLeft += (cr.left + cr.width / 2) - (sr.left + sr.width / 2);
+    sc.scrollTop += (cr.top + cr.height / 2) - (sr.top + sr.height / 2);
+  }
 }
-function duelChoose(side) {
-  const match = B.rounds[B.r][B.m];
-  match.w = side === 'a' ? match.a : match.b;
+function choose(side, quiet) {
+  const c = currentMatch(); if (!c) return;
+  c.m.w = side === 'a' ? c.m.a : c.m.b;
+  advanceRounds();
+  const last = B.rounds[B.rounds.length - 1];
+  if (last.length === 1 && last[0].w !== null) B.champ = byId(last[0].w);
+  if (quiet) return;
+  save();
   const btn = side === 'a' ? $('#duel-a') : $('#duel-b');
   btn.classList.add('picked'); setTimeout(() => btn.classList.remove('picked'), 400);
-  const round = B.rounds[B.r];
-  if (B.m < round.length - 1) { B.m++; return setTimeout(duelRender, 250); }
-  if (round.length === 1) { B.champ = match.w; return setTimeout(duelFinish, 350); }
-  const winners = round.map(m => m.w);
-  B.rounds.push(Array.from({ length: winners.length / 2 }, (_, i) => ({ a: winners[i * 2], b: winners[i * 2 + 1], w: null })));
-  B.r++; B.m = 0;
-  setTimeout(duelRender, 250);
+  if (B.champ) return setTimeout(() => duelFinish(), 350);
+  setTimeout(duelRender, 220);
 }
-function duelSkip() {
-  if (B.r > 0) return;
-  const m = B.rounds[0][B.m];
-  const a = weightedPick(B.used); if (!a) return; B.used.add(a.id);
-  const b = weightedPick(B.used); if (!b) return; B.used.add(b.id);
-  m.a = a; m.b = b; duelRender();
+// жребий с перевесом в сторону более популярного
+const lot = m => { const a = Math.sqrt(byId(m.a).n) + .6, b = Math.sqrt(byId(m.b).n) + .6; return Math.random() * (a + b) < a ? 'a' : 'b'; };
+function duelSkip() { const c = currentMatch(); if (c) choose(lot(c.m)); }
+function duelAuto() {
+  if (!confirm('Оставшиеся пары решит жребий (популярные сайты получают небольшой перевес). Продолжить?')) return;
+  let c; while (!B.champ && (c = currentMatch())) choose(lot(c.m), true);
+  save(); duelFinish();
 }
-// путь победителя: кого он обыграл в каждом раунде
+// кого победитель обыграл (без проходов без пары)
 function champPath() {
-  return B.rounds.map((round, r) => {
-    const m = round.find(x => x.w === B.champ);
-    return { round: ROUND_NAMES[r], beat: m.a === B.champ ? m.b : m.a };
+  const out = [];
+  B.rounds.forEach((round, r) => {
+    const m = round.find(x => x.w === B.champ.id);
+    if (m && isReal(m)) out.push({ round: roundName(r), beat: byId(m.a === B.champ.id ? m.b : m.a) });
   });
+  return out;
 }
-function duelFinish() {
+const imgCache = {};
+function loadImg(src) {
+  if (!src) return Promise.resolve(null);
+  if (!imgCache[src]) imgCache[src] = new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+  return imgCache[src];
+}
+async function duelFinish(silent) {
   $('#duel-progress').style.width = '100%';
+  $('#duel-count').textContent = `все пары сыграны: ${TOTAL_PAIRS}`; $('#duel-left').textContent = '';
   $('#duel-stage').hidden = true; $('#duel-result').hidden = false;
   renderBracket();
   const w = B.champ, path = champPath();
-  window.track && track('bracket_finish', { winner: w.name });
-  $('#result-text').innerHTML = `<b>${esc(w.name)}</b><br>${esc(w.years)}<br><br>Путь к победе:<br>` +
+  if (!silent) window.track && track('bracket_finish', { winner: w.name });
+  $('#result-text').innerHTML = `<b>${esc(w.name)}</b><br>${esc(w.years)}<br><br>По пути обыграл:<br>` +
     path.map(p => `${esc(p.round)} — <s>${esc(p.beat.name)}</s>`).join('<br>');
-  drawStory($('#story-canvas'), w, path);
-  drawWide($('#wide-canvas'), w, path);
-  $('#duel-result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const L = logoOf(w), sh = SHOTS[w.name];
+  const [logo, shot] = await Promise.all([loadImg(L && L.src), loadImg(sh && sh.src)]);
+  const art = { logo, px: !!(L && L.px), shot, shotNote: sh ? `фон: ${sh.host}, ${sh.ts.slice(0, 4)} · Wayback Machine` : '' };
+  drawStory($('#story-canvas'), w, path, art);
+  drawWide($('#wide-canvas'), w, path, art);
+  if (!silent) $('#duel-result').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 // ---------- картинки для расшара ----------
@@ -419,86 +490,128 @@ function strike(ctx, text, x, y, size, align) {
   ctx.fillRect(x0 - 4, y + size * 0.48, w + 8, Math.max(3, size / 12));
 }
 
-function drawStory(cv, w, path) {
+// фон — скрин первого дизайна сайта: ч/б, затемнённый, с полосами развёртки
+function bgShot(ctx, img, x, y, W, H, dark) {
+  const k = Math.max(W / img.width, H / img.height), dw = img.width * k, dh = img.height * k;
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, W, H); ctx.clip();
+  ctx.drawImage(img, x + (W - dw) / 2, y, dw, dh);           // прижимаем к верху — там шапка сайта
+  ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = '#888'; ctx.fillRect(x, y, W, H);
+  ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = `rgba(0,0,0,${dark})`; ctx.fillRect(x, y, W, H);
+  ctx.restore();
+}
+// логотип (или WordArt, если логотипа нет) на белой «бумаге» окна
+function drawEmblem(ctx, w, art, x, y, W, H, nameFs) {
+  if (!art.logo) { drawWordArt(ctx, w.name, x + W / 2, y + H / 2, W - 80, nameFs * 1.5); return; }
+  const nameH = nameFs * 1.5, boxH = H - nameH - 30, boxW = W - 80;
+  const iw = art.logo.naturalWidth || art.logo.width, ih = art.logo.naturalHeight || art.logo.height;
+  let k = Math.min(boxW / iw, boxH / ih);
+  if (art.px) k = Math.max(1, Math.floor(Math.min(k, (boxH * 0.9) / ih)));  // пиксельные иконки — целым масштабом
+  const dw = iw * k, dh = ih * k, dx = x + (W - dw) / 2, dy = y + 20 + (boxH - dh) / 2;
+  ctx.save(); ctx.imageSmoothingEnabled = !art.px;
+  ctx.globalAlpha = .55; ctx.globalCompositeOperation = 'multiply';
+  ctx.drawImage(art.logo, dx - nameFs / 10, dy, dw, dh);                     // лёгкий сдвиг-призрак
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  ctx.drawImage(art.logo, dx, dy, dw, dh);
+  ctx.restore();
+  let fs = nameFs; ctx.font = `900 ${fs}px Impact, "Arial Black", sans-serif`;
+  while (ctx.measureText(w.name).width > W - 60 && fs > 16) { fs -= 2; ctx.font = `900 ${fs}px Impact, "Arial Black", sans-serif`; }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  const ny = y + H - 22;
+  ctx.fillStyle = '#ff00ff'; ctx.fillText(w.name, x + W / 2 - 3, ny);
+  ctx.fillStyle = '#00ffff'; ctx.fillText(w.name, x + W / 2 + 3, ny);
+  ctx.fillStyle = '#000'; ctx.fillText(w.name, x + W / 2, ny);
+}
+// зачёркнутые имена побеждённых, перенос по строкам
+function flowStrike(ctx, names, x, y, maxW, maxH, fs0, align) {
+  let fs = fs0, lines;
+  const layout = () => {
+    ctx.font = `900 ${fs}px Impact, "Arial Black", sans-serif`;
+    const gap = fs * 0.7; lines = [[]]; let lw = 0;
+    names.forEach(n => {
+      const w = ctx.measureText(n).width;
+      if (lw && lw + gap + w > maxW) { lines.push([]); lw = 0; }
+      lines[lines.length - 1].push(n); lw += (lw ? gap : 0) + w;
+    });
+    return lines.length * fs * 1.35;
+  };
+  while (layout() > maxH && fs > 18) fs -= 2;
+  const gap = fs * 0.7;
+  lines.forEach((ln, li) => {
+    const ws = ln.map(n => ctx.measureText(n).width), tot = ws.reduce((a, b) => a + b, 0) + gap * (ln.length - 1);
+    let cx = align === 'center' ? x + (maxW - tot) / 2 : x;
+    const ly = y + li * fs * 1.35;
+    ln.forEach((n, i) => {
+      ctx.fillStyle = '#ff00ff'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(n, cx + 3, ly + 3);
+      ctx.fillStyle = '#fff'; strike(ctx, n, cx, ly, fs, 'left');
+      cx += ws[i] + gap;
+    });
+  });
+  return y + lines.length * fs * 1.35;
+}
+
+function drawStory(cv, w, path, art) {
   const ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-  bgNames(ctx, W, H, 34, .08);
+  if (art.shot) bgShot(ctx, art.shot, 0, 0, W, H, .7); else bgNames(ctx, W, H, 34, .08);
   // шапка (под верхним интерфейсом сторис)
   ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = '#fff';
-  ctx.shadowColor = '#666'; ctx.shadowOffsetX = 4; ctx.shadowOffsetY = 4;
-  ctx.font = '900 50px Impact, "Arial Black", sans-serif'; ctx.fillText('КЛАДБИЩЕ САЙТОВ РУНЕТА', W / 2, 292);
-  ctx.font = '900 36px Impact, "Arial Black", sans-serif'; ctx.fillText('ОЛИМПИЙСКАЯ СЕТКА', W / 2, 356);
+  ctx.shadowColor = '#000'; ctx.shadowOffsetX = 4; ctx.shadowOffsetY = 4;
+  ctx.font = '900 54px Impact, "Arial Black", sans-serif'; ctx.fillText('КЛАДБИЩЕ РУНЕТА', W / 2, 292);
+  ctx.font = '900 34px Impact, "Arial Black", sans-serif'; ctx.fillText(`МОЙ ЛЮБИМЫЙ УГОЛОК ИЗ ${N}`, W / 2, 358);
   ctx.shadowColor = 'transparent';
   // окно с победителем
-  const X = 70, Y = 430, WW = W - 140, HH = 560;
+  const X = 70, Y = 430, WW = W - 140, HH = 700;
   const inner = win98(ctx, X, Y, WW, HH, 'победитель.exe', 30);
   const pY = inner + 26, pH = HH - (inner - Y) - 130;
   ctx.fillStyle = '#fff'; ctx.fillRect(X + 26, pY, WW - 52, pH);
   ctx.fillStyle = '#808080'; ctx.fillRect(X + 26, pY, WW - 52, 4); ctx.fillRect(X + 26, pY, 4, pH);
-  drawWordArt(ctx, w.name, W / 2, pY + pH / 2, WW - 140, 170);
+  drawEmblem(ctx, w, art, X + 26, pY, WW - 52, pH, 92);
   ctx.fillStyle = '#000'; ctx.fillRect(X + 26, Y + HH - 92, WW - 52, 62);
   ctx.fillStyle = '#fff'; ctx.font = 'bold 32px "Courier New", monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(`${w.cat.toUpperCase()} · ${w.years}`, W / 2, Y + HH - 60);
-  // текстовая зона: считаем снизу вверх от подписи
+  glitchStrips(ctx, W, Y, Y + HH - 100, 4, [[pY + pH - 150, pY + pH]]);
+  // кого обыграл
   const urlY = 1560;
-  ctx.textBaseline = 'top';
-  let y = Y + HH + 64;
-  ctx.fillStyle = '#fff'; ctx.font = '800 36px "Trebuchet MS", Arial, sans-serif';
-  ctx.fillText('мой любимый сайт старого рунета, и вот его путь:', W / 2, y);
-  y += 72;
-  const rowH = (urlY - 60 - y) / path.length;
-  path.forEach((p, i) => {
-    const ry = y + i * rowH;
-    ctx.fillStyle = '#888'; ctx.font = 'bold 26px Tahoma, Verdana, sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(p.round.toUpperCase(), W / 2, ry);
-    let fs = 50; ctx.font = `900 ${fs}px Impact, "Arial Black", sans-serif`;
-    while (ctx.measureText(p.beat.name).width > W - 220 && fs > 26) { fs -= 2; ctx.font = `900 ${fs}px Impact, "Arial Black", sans-serif`; }
-    ctx.fillStyle = '#ff00ff'; ctx.fillText(p.beat.name, W / 2 + 4, ry + 37);
-    ctx.fillStyle = '#fff'; strike(ctx, p.beat.name, W / 2, ry + 34, fs, 'center');
-  });
-  ctx.fillStyle = '#fff'; ctx.font = '900 34px "Trebuchet MS", Arial, sans-serif'; ctx.textAlign = 'center';
+  let y = Y + HH + 60;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = '#fff';
+  ctx.font = '800 36px "Trebuchet MS", Arial, sans-serif';
+  ctx.fillText(`прошёл ${path.length} пар и обыграл:`, W / 2, y);
+  y += 70;
+  flowStrike(ctx, path.map(p => p.beat.name), 90, y, W - 180, urlY - 50 - y, 58, 'center');
+  ctx.fillStyle = '#fff'; ctx.font = '900 34px "Trebuchet MS", Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
   ctx.fillText(SITE_URL, W / 2, urlY);
+  if (art.shotNote) { ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.font = '22px "Courier New", monospace'; ctx.fillText(art.shotNote, W / 2, urlY + 50); }
   ctx.textBaseline = 'alphabetic';
-  glitchStrips(ctx, W, Y, Y + HH - 100, 5);
   scanlines(ctx, W, H);
 }
 
-function drawWide(cv, w, path) {
+function drawWide(cv, w, path, art) {
   const ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-  bgNames(ctx, W, H, 24, .07);
+  if (art.shot) bgShot(ctx, art.shot, 0, 0, W, H, .72); else bgNames(ctx, W, H, 24, .07);
   ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = '#fff';
-  ctx.shadowColor = '#666'; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 3;
-  ctx.font = '900 34px Impact, "Arial Black", sans-serif'; ctx.fillText('КЛАДБИЩЕ САЙТОВ РУНЕТА', 50, 38);
-  ctx.font = '900 24px Impact, "Arial Black", sans-serif'; ctx.fillText('ОЛИМПИЙСКАЯ СЕТКА', 50, 80);
+  ctx.shadowColor = '#000'; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 3;
+  ctx.font = '900 36px Impact, "Arial Black", sans-serif'; ctx.fillText('КЛАДБИЩЕ РУНЕТА', 50, 38);
+  ctx.font = '900 22px Impact, "Arial Black", sans-serif'; ctx.fillText(`МОЙ ЛЮБИМЫЙ УГОЛОК ИЗ ${N}`, 50, 82);
   ctx.shadowColor = 'transparent';
-  // окно слева
   const X = 50, Y = 130, WW = 640, HH = 460;
   const inner = win98(ctx, X, Y, WW, HH, 'победитель.exe', 20);
   const pY = inner + 18, pH = HH - (inner - Y) - 92;
   ctx.fillStyle = '#fff'; ctx.fillRect(X + 18, pY, WW - 36, pH);
   ctx.fillStyle = '#808080'; ctx.fillRect(X + 18, pY, WW - 36, 3); ctx.fillRect(X + 18, pY, 3, pH);
-  drawWordArt(ctx, w.name, X + WW / 2, pY + pH / 2, WW - 100, 120);
+  drawEmblem(ctx, w, art, X + 18, pY, WW - 36, pH, 54);
   ctx.fillStyle = '#000'; ctx.fillRect(X + 18, Y + HH - 66, WW - 36, 46);
   ctx.fillStyle = '#fff'; ctx.font = 'bold 22px "Courier New", monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(`${w.cat.toUpperCase()} · ${w.years}`, X + WW / 2, Y + HH - 43);
-  // путь справа
+  glitchStrips(ctx, W * 0.6, Y, Y + HH - 70, 3, [[pY + pH - 90, pY + pH]]);
   const RX = 740, RW = W - RX - 50;
   ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = '#fff';
   ctx.font = '800 24px "Trebuchet MS", Arial, sans-serif';
-  wrap(ctx, 'мой любимый сайт старого рунета. путь к победе:', RW).forEach((l, i) => ctx.fillText(l, RX, 140 + i * 32));
-  let y = 230;
-  path.forEach(p => {
-    ctx.fillStyle = '#888'; ctx.font = 'bold 17px Tahoma, Verdana, sans-serif'; ctx.fillText(p.round.toUpperCase(), RX, y);
-    let fs = 36; ctx.font = `900 ${fs}px Impact, "Arial Black", sans-serif`;
-    while (ctx.measureText(p.beat.name).width > RW && fs > 18) { fs -= 2; ctx.font = `900 ${fs}px Impact, "Arial Black", sans-serif`; }
-    ctx.fillStyle = '#ff00ff'; ctx.fillText(p.beat.name, RX + 3, y + 25);
-    ctx.fillStyle = '#fff'; strike(ctx, p.beat.name, RX, y + 22, fs);
-    y += 88;
-  });
+  wrap(ctx, `прошёл ${path.length} пар и обыграл:`, RW).forEach((l, i) => ctx.fillText(l, RX, 140 + i * 32));
+  flowStrike(ctx, path.map(p => p.beat.name), RX, 200, RW, 360, 40, 'left');
   ctx.fillStyle = '#fff'; ctx.font = '900 24px "Trebuchet MS", Arial, sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
   ctx.fillText(SITE_URL, W - 50, H - 34);
-  glitchStrips(ctx, W * 0.6, Y, Y + HH - 70, 4);
+  if (art.shotNote) { ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.font = '14px "Courier New", monospace'; ctx.textAlign = 'left'; ctx.fillText(art.shotNote, 50, H - 34); }
   scanlines(ctx, W, H);
 }
 
@@ -510,21 +623,23 @@ async function download(cv, name) {
 async function doShare() {
   window.track && track('share_story', { winner: B.champ && B.champ.name });
   const cv = $('#story-canvas'), b = await toBlob(cv), f = new File([b], 'runet-story.png', { type: 'image/png' });
-  const text = `Мой любимый сайт старого рунета — ${B.champ.name}. А ваш?`;
+  const text = `Мой любимый уголок старого рунета — ${B.champ.name}. А ваш?`;
   if (navigator.canShare && navigator.canShare({ files: [f] })) {
     try { await navigator.share({ files: [f], text }); } catch (e) { /* отменено */ }
   } else download(cv, 'runet-story.png');
 }
 function bindDuel() {
-  $('#duel-a').addEventListener('click', () => duelChoose('a'));
-  $('#duel-b').addEventListener('click', () => duelChoose('b'));
+  $('#duel-a').addEventListener('click', () => choose('a'));
+  $('#duel-b').addEventListener('click', () => choose('b'));
   $('#duel-skip').addEventListener('click', duelSkip);
-  $('#duel-reseed').addEventListener('click', bracketStart);
-  $('#again-btn').addEventListener('click', () => { bracketStart(); $('#duel').scrollIntoView({ behavior: 'smooth' }); });
+  $('#duel-auto').addEventListener('click', duelAuto);
+  $('#duel-reseed').addEventListener('click', () => { if (confirm('Сбросить все выборы и начать сетку заново?')) bracketStart(true); });
+  $('#again-btn').addEventListener('click', () => { bracketStart(true); $('#duel').scrollIntoView({ behavior: 'smooth' }); });
+  $('#duel-total-sites').textContent = N; $('#duel-total-pairs').textContent = TOTAL_PAIRS;
   $('#download-story').addEventListener('click', () => download($('#story-canvas'), 'runet-story.png'));
   $('#download-wide').addEventListener('click', () => download($('#wide-canvas'), 'runet.png'));
   $('#share-btn').addEventListener('click', doShare);
-  bracketStart();
+  bracketStart(false);
 }
 
 // ---------- плавающее меню ----------
@@ -548,12 +663,12 @@ function bindToc() {
 // ---------- старт ----------
 // уведомление об обновлении и «поделиться сайтом»
 (function () {
-  const n = $('#updateNotice'), KEY = 'pamyat_notice_2026_12_06';
+  const n = $('#updateNotice'), KEY = 'pamyat_notice_2026_12_06b';
   try { if (!localStorage.getItem(KEY)) n.hidden = false; } catch (e) { n.hidden = false; }
   $('#updateNoticeClose').addEventListener('click', () => { n.hidden = true; try { localStorage.setItem(KEY, '1'); } catch (e) {} });
   $('#share-site').addEventListener('click', async e => {
     e.preventDefault();
-    const data = { title: document.title, text: 'Кладбище сайтов старого рунета', url: location.href.split('#')[0] };
+    const data = { title: document.title, text: 'Кладбище старого рунета', url: location.href.split('#')[0] };
     if (navigator.share) { try { await navigator.share(data); } catch (err) {} return; }
     try { await navigator.clipboard.writeText(data.url); e.currentTarget.querySelector('span').textContent = 'Ссылка скопирована'; } catch (err) {}
   });

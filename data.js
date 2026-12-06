@@ -123,7 +123,7 @@ window.SITES=[
 "id": 12,
 "name": "TJ",
 "full": "TJ",
-"years": "2011–2023",
+"years": "2011–2022",
 "cat": "медиа",
 "n": 4,
 "aka": "TJ",
