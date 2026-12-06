@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://pamyat.inozemtsev.lol/sitemap.xml
