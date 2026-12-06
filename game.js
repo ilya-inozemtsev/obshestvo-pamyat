@@ -26,15 +26,18 @@ let SPOTS = [
 ];
 // места на перерисованном фоне по скриншоту (img/cat-bg.jpg)
 const SPOTS_ART = [
-  { x: 185, y: 198 }, { x: 292, y: 196 }, { x: 420, y: 196 },                       // крыша
+  { x: 245, y: 197 }, { x: 330, y: 196 }, { x: 430, y: 196 },                       // крыша (левый край занят героем)
   { x: 179, y: 364 }, { x: 246, y: 350 }, { x: 310, y: 357 }, { x: 377, y: 350 }, { x: 444, y: 341 }, // подоконники
   { x: 112, y: 238 }, { x: 538, y: 202 },                                           // обломки труб
   { x: 46, y: 304 }, { x: 88, y: 295 }, { x: 566, y: 317 },                         // забор и калитка
   { x: 488, y: 426 }, { x: 300, y: 470 }                                            // ведро, цоколь
 ];
 // картинки: фон и коты (обычный и мокрый) — по 4 расцветки
-const ART = { bg: null, cats: [], wet: [] };
+const ART = { bg: null, cats: [], wet: [], hero: [] };
+// герой в красном колпаке на левом краю крыши: позы «стоит», «замах», «выплеск»
+const HERO = { x: 168, y: 201, h: 96, foot: [100, 84, 71] };
 const loadImg = src => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+Promise.all([0, 1, 2].map(i => loadImg(`img/hero-${i}.png`))).then(h => { if (h.every(Boolean)) { ART.hero = h; if (!S || mode !== 'play') draw(); } });
 Promise.all([loadImg('img/cat-bg.jpg'), ...[0, 1, 2, 3].map(i => loadImg(`img/cat-${i}.png`)), ...[0, 1, 2, 3].map(i => loadImg(`img/cat-${i}-wet.png`))])
   .then(([bg, ...c]) => {
     if (!bg || c.some(x => !x)) return;
@@ -71,7 +74,10 @@ function spawnCat() {
 }
 function throwWater(x, y) {
   if (mode !== 'play' || paused) return;
-  S.drops.push(ART.bg ? { sx: x < W / 2 ? 120 : 520, sy: H + 20, x, y, t: 0 } : { sx: 322, sy: 230, x, y, t: 0 });
+  if (ART.bg && ART.hero.length) {
+    S.heroDir = x < HERO.x ? -1 : 1; S.throwT = .38;
+    S.drops.push({ sx: HERO.x + 60 * S.heroDir, sy: HERO.y - 50, x, y, t: -.35 });   // вода вылетает, когда ведро опрокинуто
+  } else S.drops.push(ART.bg ? { sx: x < W / 2 ? 120 : 520, sy: H + 20, x, y, t: 0 } : { sx: 322, sy: 230, x, y, t: 0 });
 }
 function hitAt(x, y) {
   let hit = null;
@@ -115,6 +121,7 @@ function update(dt) {
   }
   S.cats = S.cats.filter(c => c.x > -80 && c.x < W + 80);
   S.sleep = Math.max(0, S.sleep - meowing * dt * (2.2 + S.level * .35));
+  S.throwT = Math.max(0, (S.throwT || 0) - dt);
   for (const d of S.drops) { d.t += dt / .28; if (d.t >= 1 && !d.done) { d.done = true; hitAt(d.x, d.y); } }
   S.drops = S.drops.filter(d => !d.done);
   S.splashes.forEach(s => s.t += dt * 2.5); S.splashes = S.splashes.filter(s => s.t < 1);
@@ -258,8 +265,18 @@ function catSprite(c) {
     ctx.fillText(c.word || 'МЯУ!', bx + 30, by + 11);
   }
 }
+function hero() {
+  if (!ART.hero.length) return;
+  const T = S ? S.throwT || 0 : 0, k = T > .22 ? 1 : T > 0 ? 2 : 0, img = ART.hero[k];
+  const sc = HERO.h / img.height, dir = S && S.heroDir || 1;
+  const bob = k === 0 ? Math.sin(performance.now() / 400) * 1 : 0;
+  ctx.save(); ctx.translate(HERO.x, HERO.y + bob); ctx.scale(dir * sc, sc);
+  ctx.drawImage(img, -HERO.foot[k], -img.height);
+  ctx.restore();
+}
 function water() {
   for (const d of S.drops) {
+    if (d.t < 0) continue;
     const t = Math.min(1, d.t), x = d.sx + (d.x - d.sx) * t, y = d.sy + (d.y - d.sy) * t - Math.sin(t * Math.PI) * 40;
     ctx.fillStyle = 'rgba(120,200,255,.9)'; ctx.beginPath(); ctx.arc(x, y, 8 - t * 3, 0, Math.PI * 2); ctx.fill();
   }
@@ -313,6 +330,7 @@ function draw() {
   if (ART.bg) {
     ctx.drawImage(ART.bg, 0, 0, W, H);
     if (S) [...S.cats].sort((a, b) => a.y - b.y).forEach(cat);
+    hero();
   } else {
     sky(); house();
     if (S) S.cats.filter(c => SPOTS[c.spot].y < 300 && !c.leaving).forEach(cat);

@@ -27,7 +27,7 @@
 {"@context":"https://schema.org","@type":"Article","headline":"Общество «Память»: почему интернет ничего не помнит","description":"Кладбище сайтов старого рунета: Лурк, Упячка, Кроватка, Народ.ру и ещё 90 мест, которых больше нет. Почему интернет ничего не помнит и как сохранить свой уголок сети.","author":{"@type":"Person","name":"Илья Иноземцев"},"inLanguage":"ru","url":"https://pamyat.inozemtsev.lol/","image":"https://pamyat.inozemtsev.lol/og-image.png"}
 </script>
 <script src="consent.js"></script>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 
@@ -104,9 +104,16 @@
 
   <figure class="win fig-media" id="savovich">
     <div class="win-title"><span>интервью_савович.avi</span><span class="win-btns"><i>_</i><i>□</i><i>×</i></span></div>
-    <div class="win-body placeholder">
-      <!-- TODO: сюда скрин страницы w-o-s.ru/article/4328 и видео интервью -->
-      <div class="ph-inner"><span class="ph-icon">▶</span><p>[ скрин + видео интервью ]</p><p class="ph-small">дата публикации: <b>неизвестна</b></p></div>
+    <div class="win-body sav-body">
+      <a class="sav-video" href="https://vimeo.com/72309838" target="_blank" rel="noopener" title="Смотреть на Vimeo">
+        <img src="img/lepra-vimeo.jpg" alt="Кадр из видеоинтервью W→O→S с Йованом Савовичем" loading="lazy">
+        <span class="sav-play">▶</span>
+        <span class="sav-cap">«Лепра» · W→O→S · vimeo.com/72309838</span>
+      </a>
+      <a class="sav-page" href="https://w-o-s.me/article/4328" target="_blank" rel="noopener">
+        <img src="img/wos-4328.jpg" alt="Страница статьи W-O-S «Leprosorium: Мама, мы все тяжело больны»" loading="lazy">
+      </a>
+      <p class="sav-note">На самой странице W-O-S стоит только «13 августа» — без года. Год нашёлся у видео: Vimeo пишет, что ролик загружен <b>13 августа 2013</b>, в 20:08.</p>
     </div>
   </figure>
 
@@ -122,7 +129,7 @@
         <p class="cat-rules"><b>Как играть:</b> кликайте или тапайте по котам — обливайте их водой из ведра. Каждого кота нужно облить три раза, одно попадание его парализует. Пока коты орут, шкала сна тает. Пауза — кнопка слева сверху или клавиша P.</p>
         <form class="cat-form" hidden><label>Ваш ник для книги рекордов <input maxlength="16" placeholder="Gaid"></label><button class="btn98 btn-small">Записать</button></form>
         <table class="cat-records"><caption>книга рекордов</caption><tbody></tbody></table>
-        <p class="cat-note">Реконструкция 2026 года. Оригинальная флэш-игра VKids.ru (2002) утеряна вместе с сервером. Восстановлена по заявке «Мяукалки» на форуме, единственному скриншоту (фон и коты перерисованы с него нейросетью) и книге рекордов из <a href="https://web.archive.org/web/20020403000000*/vkids.km.ru/game_records.asp*" target="_blank" rel="noopener">Wayback Machine</a>.</p>
+        <p class="cat-note">Реконструкция 2026 года. Оригинальная флэш-игра VKids.ru (2002) утеряна вместе с сервером. Восстановлена по заявке «Мяукалки» на форуме, единственному скриншоту (фон, коты и мальчик в красном колпаке перерисованы с него нейросетью) и книге рекордов из <a href="https://web.archive.org/web/20020403000000*/vkids.km.ru/game_records.asp*" target="_blank" rel="noopener">Wayback Machine</a>.</p>
       </div>
     </div>
   </figure>
@@ -317,7 +324,7 @@
 <script src="data.js"></script>
 <script src="logos.js"></script>
 <script src="shots.js"></script>
-<script src="app.js"></script>
-<script src="game.js"></script>
+<script src="app.js?v=8"></script>
+<script src="game.js?v=8"></script>
 </body>
 </html>

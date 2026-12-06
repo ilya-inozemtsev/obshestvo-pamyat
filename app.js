@@ -494,7 +494,9 @@ function strike(ctx, text, x, y, size, align) {
 function bgShot(ctx, img, x, y, W, H, dark) {
   const k = Math.max(W / img.width, H / img.height), dw = img.width * k, dh = img.height * k;
   ctx.save(); ctx.beginPath(); ctx.rect(x, y, W, H); ctx.clip();
+  ctx.filter = 'blur(2px)';                                   // размываем, чтобы текст сайта не спорил с нашим
   ctx.drawImage(img, x + (W - dw) / 2, y, dw, dh);           // прижимаем к верху — там шапка сайта
+  ctx.filter = 'none';
   ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = '#888'; ctx.fillRect(x, y, W, H);
   ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = `rgba(0,0,0,${dark})`; ctx.fillRect(x, y, W, H);
   ctx.restore();
@@ -534,6 +536,8 @@ function flowStrike(ctx, names, x, y, maxW, maxH, fs0, align) {
     });
     return lines.length * fs * 1.35;
   };
+  const widest = () => { ctx.font = `900 ${fs}px Impact, "Arial Black", sans-serif`; return Math.max(...names.map(n => ctx.measureText(n).width)); };
+  while (widest() > maxW && fs > 18) fs -= 2;          // длинное имя не должно вылезать за край
   while (layout() > maxH && fs > 18) fs -= 2;
   const gap = fs * 0.7;
   lines.forEach((ln, li) => {
@@ -552,7 +556,7 @@ function flowStrike(ctx, names, x, y, maxW, maxH, fs0, align) {
 function drawStory(cv, w, path, art) {
   const ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-  if (art.shot) bgShot(ctx, art.shot, 0, 0, W, H, .7); else bgNames(ctx, W, H, 34, .08);
+  if (art.shot) bgShot(ctx, art.shot, 0, 0, W, H, .8); else bgNames(ctx, W, H, 34, .06);
   // шапка (под верхним интерфейсом сторис)
   ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = '#fff';
   ctx.shadowColor = '#000'; ctx.shadowOffsetX = 4; ctx.shadowOffsetY = 4;
@@ -569,7 +573,7 @@ function drawStory(cv, w, path, art) {
   ctx.fillStyle = '#000'; ctx.fillRect(X + 26, Y + HH - 92, WW - 52, 62);
   ctx.fillStyle = '#fff'; ctx.font = 'bold 32px "Courier New", monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(`${w.cat.toUpperCase()} · ${w.years}`, W / 2, Y + HH - 60);
-  glitchStrips(ctx, W, Y, Y + HH - 100, 4, [[pY + pH - 150, pY + pH]]);
+  glitchStrips(ctx, W, pY, Y + HH - 100, 4, [[pY + pH - 150, pY + pH]].concat(art.logo ? [] : [[pY + pH * .2, pY + pH * .8]]));
   // кого обыграл
   const urlY = 1560;
   let y = Y + HH + 60;
@@ -588,7 +592,7 @@ function drawStory(cv, w, path, art) {
 function drawWide(cv, w, path, art) {
   const ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-  if (art.shot) bgShot(ctx, art.shot, 0, 0, W, H, .72); else bgNames(ctx, W, H, 24, .07);
+  if (art.shot) bgShot(ctx, art.shot, 0, 0, W, H, .8); else bgNames(ctx, W, H, 24, .055);
   ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = '#fff';
   ctx.shadowColor = '#000'; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 3;
   ctx.font = '900 36px Impact, "Arial Black", sans-serif'; ctx.fillText('КЛАДБИЩЕ РУНЕТА', 50, 38);
@@ -603,7 +607,7 @@ function drawWide(cv, w, path, art) {
   ctx.fillStyle = '#000'; ctx.fillRect(X + 18, Y + HH - 66, WW - 36, 46);
   ctx.fillStyle = '#fff'; ctx.font = 'bold 22px "Courier New", monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(`${w.cat.toUpperCase()} · ${w.years}`, X + WW / 2, Y + HH - 43);
-  glitchStrips(ctx, W * 0.6, Y, Y + HH - 70, 3, [[pY + pH - 90, pY + pH]]);
+  glitchStrips(ctx, W * 0.6, pY, Y + HH - 70, 3, [[pY + pH - 90, pY + pH]].concat(art.logo ? [] : [[pY + pH * .2, pY + pH * .8]]));
   const RX = 740, RW = W - RX - 50;
   ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = '#fff';
   ctx.font = '800 24px "Trebuchet MS", Arial, sans-serif';

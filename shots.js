@@ -68,5 +68,35 @@ window.SHOTS={
 "src": "shots/diary-ru.jpg",
 "ts": "20021125080026",
 "host": "diary.ru"
+},
+"Народ.ру": {
+"src": "shots/narod-ru.jpg",
+"ts": "20000407054101",
+"host": "narod.ru"
+},
+"TJ": {
+"src": "shots/tjournal-ru.jpg",
+"ts": "20110808013331",
+"host": "tjournal.ru"
+},
+"Апорт": {
+"src": "shots/aport-ru.jpg",
+"ts": "19980509021703",
+"host": "aport.ru"
+},
+"FunkySouls": {
+"src": "shots/funkysouls-com.jpg",
+"ts": "20030325051308",
+"host": "funkysouls.com"
+},
+"Killmepls": {
+"src": "shots/killmepls-ru.jpg",
+"ts": "20110225011742",
+"host": "killmepls.ru"
+},
+"Афиша": {
+"src": "shots/afisha-ru.jpg",
+"ts": "20000304044931",
+"host": "afisha.ru"
 }
 };
