@@ -431,7 +431,47 @@ async function duelFinish(silent) {
   try { await Promise.race([document.fonts.load(`40px ${SCRIPT}`, 'АБВабвAbc'), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
   drawStory($('#story-canvas'), w, path, art);
   drawWide($('#wide-canvas'), w, path, art);
+  showGate(!leadDone());
   if (!silent) $('#duel-result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ---------- email перед картинкой ----------
+// Адреса уходят в отдельную Google Форму, её ответы — в Google Таблицу «Кладбище рунета — подписки».
+// Отправляем только после явной галочки согласия; в браузере храним лишь пометку, что форма заполнена.
+const LEAD_FORM = window.LEAD_FORM_TEST || {
+  action: 'https://docs.google.com/forms/d/e/1FAIpQLSd2R0gE2lv5ZrTvMZSeRnLR2pWXYZ9wO0xjMupLWSsvo11QoQ/formResponse',
+  email: 'entry.1588541506', consent: 'entry.1112790476', winner: 'entry.1610063249', mode: 'entry.88235468',
+};
+const LEAD_KEY = 'pamyat_lead', CONSENT_VERSION = 'runet_lead_v1';
+const leadDone = () => { if (!LEAD_FORM.action) return true; try { return !!localStorage.getItem(LEAD_KEY); } catch (e) { return false; } };
+function showGate(on) {
+  $('#result-gate').hidden = !on;
+  $('.result-wrap').hidden = on;
+  $('#duel-result .label').hidden = on;
+}
+function sendLead(email) {
+  const fd = new FormData();
+  fd.append(LEAD_FORM.email, email);
+  fd.append(LEAD_FORM.consent, `${CONSENT_VERSION} · ${new Date().toISOString()} · ${location.host}`);
+  fd.append(LEAD_FORM.winner, B.champ ? B.champ.name : '');
+  fd.append(LEAD_FORM.mode, MODE || '');
+  return fetch(LEAD_FORM.action, { method: 'POST', mode: 'no-cors', body: fd });
+}
+function bindGate() {
+  $('#result-gate').addEventListener('submit', async e => {
+    e.preventDefault();
+    const email = $('#gate-email').value.trim(), err = $('#gate-err');
+    const fail = t => { err.textContent = t; err.hidden = false; };
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return fail('Проверьте email.');
+    if (!$('#gate-agree').checked) return fail('Отметьте согласие, чтобы продолжить.');
+    err.hidden = true;
+    const btn = e.currentTarget.querySelector('button'); btn.disabled = true; btn.textContent = 'Секунду…';
+    try { await sendLead(email); } catch (x) { btn.disabled = false; btn.textContent = 'Показать картинку'; return fail('Не получилось отправить. Проверьте интернет и попробуйте ещё раз.'); }
+    try { localStorage.setItem(LEAD_KEY, JSON.stringify({ v: CONSENT_VERSION, ts: Date.now() })); } catch (x) {}
+    window.track && track('lead_submit', { winner: B.champ && B.champ.name });
+    showGate(false);
+    $('#duel-result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
 }
 
 // ---------- картинки для расшара ----------
@@ -773,6 +813,7 @@ function bindDuel() {
   $('#download-story').addEventListener('click', () => download($('#story-canvas'), 'runet-story.png'));
   $('#download-wide').addEventListener('click', () => download($('#wide-canvas'), 'runet.png'));
   $('#share-btn').addEventListener('click', doShare);
+  bindGate();
   bracketStart(false);
 }
 
