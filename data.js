@@ -23,7 +23,7 @@ window.SITES=[
 "id": 2,
 "name": "W-O-S",
 "full": "W-O-S",
-"years": "2009–н.в.",
+"years": "2009–2016",
 "cat": "медиа",
 "n": 14,
 "aka": "Вос; W-O-S",
