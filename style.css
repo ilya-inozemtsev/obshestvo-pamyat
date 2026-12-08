@@ -481,8 +481,8 @@ details.cut[open]>summary{margin-bottom:12px}
 .sav-note{margin:0;font:13px/1.45 Tahoma,sans-serif}
 /* фон hero: логотипы на белых плитках, как на кладбище */
 #hero-bg{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;opacity:.32;filter:grayscale(.5) contrast(1.1)}
-#hero-bg .wa-cell{height:auto;aspect-ratio:1;background:#fff;padding:12px}
-#hero-bg .hb-logo{max-width:86%;max-height:70%;object-fit:contain}
+#hero-bg .wa-cell{height:auto;aspect-ratio:1;background:#fff;padding:12px;overflow:hidden;min-height:0}
+#hero-bg .hb-logo{max-width:86%;max-height:64px;width:auto;height:auto;object-fit:contain}
 #hero-bg .hb-logo.px{width:56px;height:56px;image-rendering:pixelated}
 /* подписаться/поддержать: вертикальное окно, едет вместе со страницей */
 .side-soc{display:none}
