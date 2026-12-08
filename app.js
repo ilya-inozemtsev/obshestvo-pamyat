@@ -221,7 +221,8 @@ function openModal(id) {
   $('#m-years').textContent = s.years;
   $('#m-aka').textContent = s.aka || s.full;
   const dom = DOMAINS[s.name];
-  $('#m-arch').innerHTML = dom ? `<a href="https://web.archive.org/web/2010*/${esc(dom)}" target="_blank" rel="noopener">${esc(dom)} в Wayback Machine</a>` : 'адреса нет — помогите найти';
+  $('#m-arch').innerHTML = dom ? `<a href="https://web.archive.org/web/2010*/${esc(dom)}" target="_blank" rel="noopener">${esc(dom)} в Wayback Machine</a>` : '';
+  $('#m-arch').hidden = $('#m-arch-dt').hidden = !dom;          // адреса нет — блок со ссылкой не показываем
   const more = $('#m-more'); more.setAttribute('aria-expanded', 'false'); $('#m-extra').hidden = true; more.querySelector('.plus').textContent = '+';
   $('#m-prev').disabled = $('#m-next').disabled = state.order.length < 2;
   document.body.style.overflow = 'hidden';
@@ -665,18 +666,30 @@ function drawTomb(ctx, site, art, x, y, w, h, sc) {
     ctx.restore();
     ny = top + usable * 0.58;
   } else ny = top + usable * 0.42;
-  let fs = Math.round(usable * (art.logo ? 0.15 : 0.2));
+  const fs0 = Math.round(usable * (art.logo ? 0.15 : 0.2)), maxW = w * 0.84;
+  let fs = fs0, lines = [site.name];
   ctx.font = `${fs}px ${SCRIPT}`;
-  while (ctx.measureText(site.name).width > w * 0.84 && fs > 14) { fs -= 2; ctx.font = `${fs}px ${SCRIPT}`; }
+  while (ctx.measureText(site.name).width > maxW && fs > fs0 * 0.7) { fs -= 2; ctx.font = `${fs}px ${SCRIPT}`; }
+  if (ctx.measureText(site.name).width > maxW && site.name.includes(' ')) {   // длинное имя — в две строки
+    const ws = site.name.split(' '), half = Math.ceil(ws.length / 2);
+    lines = [ws.slice(0, half).join(' '), ws.slice(half).join(' ')];
+    fs = fs0;
+  }
+  ctx.font = `${fs}px ${SCRIPT}`;
+  while (lines.some(l => ctx.measureText(l).width > maxW) && fs > 14) { fs -= 2; ctx.font = `${fs}px ${SCRIPT}`; }
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-  engrave(ctx, c => { ctx.fillStyle = c; ctx.fillText(site.name, cx, ny); });
-  const yfs = Math.round(usable * 0.065);
+  if (lines.length > 1) ny -= fs * 0.55;
+  lines.forEach((l, i) => engrave(ctx, c => { ctx.fillStyle = c; ctx.fillText(l, cx, ny + i * fs * 1.05); }));
+  ny += (lines.length - 1) * fs * 1.05;
+  let yfs = Math.round(usable * 0.065);
+  let years = /\d/.test(site.years) ? site.years.replace(/–/g, ' — ') : '';      // «?» не пишем
   ctx.font = `${yfs}px Georgia, "Times New Roman", serif`;
-  const years = site.years.replace(/–/g, ' — ');
-  engrave(ctx, c => { ctx.fillStyle = c; ctx.fillText(years, cx, ny + yfs * 1.9); });
+  if (ctx.measureText(years).width > maxW) years = years.replace(/\s*\(.*\)\s*/, '');  // уточнение в скобках — только если влезает
+  while (ctx.measureText(years).width > maxW && yfs > 10) { yfs -= 1; ctx.font = `${yfs}px Georgia, "Times New Roman", serif`; }
+  if (years) engrave(ctx, c => { ctx.fillStyle = c; ctx.fillText(years, cx, ny + yfs * 1.9); });
   const efs = Math.round(usable * 0.058);
   ctx.font = `${efs}px ${SCRIPT}`;
-  engrave(ctx, c => { ctx.fillStyle = c; ctx.fillText('Помним. Любим. Скорбим.', cx + w * 0.12, ny + yfs * 1.9 + efs * 2.6); });
+  engrave(ctx, c => { ctx.fillStyle = c; ctx.fillText('Помним. Любим. Скорбим.', cx + w * 0.12, ny + Math.round(usable * 0.065) * 1.9 + efs * 2.6); });
   lampada(ctx, x + w * 0.1, y + h + baseH * 0.55, 16 * sc);
 }
 
