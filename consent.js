@@ -2,7 +2,7 @@
    gtag.js не запрашивается, пока посетитель не нажал «Разрешить аналитику». */
 (function () {
   'use strict';
-  window.__GA_ID = 'G-C4F1NB247W'; // TODO: свой поток GA4 для этого сайта, если нужен отдельный
+  window.__GA_ID = 'G-G1GYQ4CP0D'; // отдельный ресурс GA4 «runet.inozemtsev.lol»
   window.dataLayer = window.dataLayer || [];
   window.gtag = function () { dataLayer.push(arguments); };
   window['ga-disable-' + window.__GA_ID] = true;
