@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://pamyat.inozemtsev.lol/sitemap.xml
+Sitemap: https://runet.inozemtsev.lol/sitemap.xml
