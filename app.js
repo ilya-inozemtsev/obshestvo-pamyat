@@ -1,10 +1,10 @@
-/* Общество «Память» */
+/* Кладбище рунета */
 (() => {
 'use strict';
 const SITES = window.SITES || [];
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const SITE_URL = (location.protocol.startsWith('http') && location.host) ? location.host : 'общество «память»';
+const SITE_URL = (location.protocol.startsWith('http') && location.host) ? location.host : 'кладбище рунета';
 const N_STYLES = 14;
 const styleOf = s => (s.id * 5 + 3) % N_STYLES;
 const rnd = (a, b) => a + Math.random() * (b - a);
