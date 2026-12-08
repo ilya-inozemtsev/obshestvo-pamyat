@@ -154,11 +154,6 @@ window.SHOTS={
 "ts": "20070105032242",
 "host": "ya.ru"
 },
-"Мой район": {
-"src": "shots/moikrug-ru.jpg",
-"ts": "20110129061113",
-"host": "moikrug.ru"
-},
 "Active Worlds": {
 "src": "shots/activeworlds-com.jpg",
 "ts": "19981202062319",

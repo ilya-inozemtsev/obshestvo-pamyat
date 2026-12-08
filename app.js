@@ -32,7 +32,8 @@ const DOMAINS = {
   'Eva.ru':'eva.ru','FileSearch.ru':'filesearch.ru','Google Reader':'google.com/reader','Lookatme':'lookatme.ru','M-E-T-R-O':'metro2033.ru',
   'Moskva.fm':'moskva.fm','MusicMP3SPB':'musicmp3spb.org','Surfingbird':'surfingbird.ru','Top4Top':'top4top.ru','Drowmanga':'drowmanga.ru',
   'LetsArt.ru':'letsart.ru','Killmepls':'killmepls.ru','Аетерна':'aeterna.ru','Масяня':'mult.ru','Pocket':'getpocket.com',
-  'Vampire Freaks':'vampirefreaks.com','Glasnet':'glasnet.ru','ICQ':'icq.com','Hotmail':'hotmail.com','Active Worlds':'activeworlds.com'
+  'Vampire Freaks':'vampirefreaks.com','Glasnet':'glasnet.ru','ICQ':'icq.com','Hotmail':'hotmail.com','Active Worlds':'activeworlds.com',
+  'ВКонтакте':'vkontakte.ru','DC++':'dcplusplus.sourceforge.net','BeHigh':'behigh.org','NME':'nme.ru','NotAlone':'notalone.tv','Twitter':'twitter.com','YouTube':'youtube.com','Лебедев':'artlebedev.ru','Восточное полушарие':'polusharie.com','Маски.ру':'maski.ru','Новопосадск':'novoposadsk.ru','Подводная лодка':'podlodka.ru','Русская эбола':'rusebola.com','Тетрисарена':'tetrisarena.ru','Cosmo':'forum.cosmo.ru','DeviantArt':'deviantart.com','Google Buzz':'google.com/buzz','LEMnews':'lemnews.com','LoveHate':'lovehate.ru','Miranda':'miranda-im.org','mIRC':'mirc.com','NoNoMe':'nonome.ru','phpBB':'phpbb.com','Privet':'privet.com','Ragnarok Online':'ragnarok.ru','Secret':'secret.ly','WebMoney':'webmoney.ru'
 };
 
 // ---------- WordArt ----------
@@ -426,6 +427,7 @@ async function duelFinish(silent) {
   const L = logoOf(w), sh = SHOTS[w.name];
   const [logo, shot] = await Promise.all([loadImg(L && L.src), loadImg(sh && sh.src)]);
   const art = { logo, px: !!(L && L.px), shot, shotNote: sh ? `фон: ${sh.host}, ${sh.ts.slice(0, 4)} · Wayback Machine` : '' };
+  try { await Promise.race([document.fonts.load(`40px ${SCRIPT}`, 'АБВабвAbc'), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
   drawStory($('#story-canvas'), w, path, art);
   drawWide($('#wide-canvas'), w, path, art);
   if (!silent) $('#duel-result').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -564,6 +566,121 @@ function flowStrike(ctx, names, x, y, maxW, maxH, fs0, align) {
   return y + lines.length * fs * 1.35;
 }
 
+// ---------- надгробие: гранитная плита с гравировкой ----------
+const SCRIPT = '"Marck Script", "Segoe Script", cursive';
+// силуэт плиты: волна сверху (слева ниже, справа горб), как у памятника на фото
+function tombPath(ctx, x, y, w, h, wave) {
+  ctx.beginPath();
+  ctx.moveTo(x, y + wave * 0.55);
+  ctx.bezierCurveTo(x + w * 0.28, y + wave * 0.75, x + w * 0.42, y - wave * 0.05, x + w * 0.66, y + wave * 0.02);
+  ctx.bezierCurveTo(x + w * 0.86, y + wave * 0.06, x + w * 0.97, y + wave * 0.25, x + w, y + wave * 0.6);
+  ctx.lineTo(x + w, y + h); ctx.lineTo(x, y + h); ctx.closePath();
+}
+// полированный чёрный гранит: крапинки + блики
+function granite(ctx, x, y, w, h, seed) {
+  let t = seed || 7; const r = () => ((t = (t * 9301 + 49297) % 233280) / 233280);
+  const g = ctx.createLinearGradient(x, y, x + w, y + h);
+  g.addColorStop(0, '#2a2c2f'); g.addColorStop(.45, '#151618'); g.addColorStop(1, '#202224');
+  ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+  const n = Math.round(w * h / 90);
+  for (let i = 0; i < n; i++) {
+    const v = 60 + r() * 120;
+    ctx.fillStyle = `rgba(${v},${v},${v + 6},${.25 + r() * .45})`;
+    ctx.fillRect(x + r() * w, y + r() * h, r() < .85 ? 1.4 : 2.4, r() < .85 ? 1.4 : 2.4);
+  }
+  // отражения неба в полировке
+  const s1 = ctx.createLinearGradient(x, y, x + w, y);
+  s1.addColorStop(0, 'rgba(255,255,255,0)'); s1.addColorStop(.62, 'rgba(255,255,255,0)');
+  s1.addColorStop(.74, 'rgba(255,255,255,.07)'); s1.addColorStop(.9, 'rgba(255,255,255,0)');
+  ctx.fillStyle = s1; ctx.fillRect(x, y, w, h);
+  const s2 = ctx.createLinearGradient(x, y, x, y + h);
+  s2.addColorStop(0, 'rgba(255,255,255,.10)'); s2.addColorStop(.25, 'rgba(255,255,255,0)');
+  ctx.fillStyle = s2; ctx.fillRect(x, y, w, h);
+}
+// гравировка: светло-серая заливка с тенью «в камень»
+function engrave(ctx, draw) {
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,.85)'; ctx.translate(-1.5, -1.5); draw('rgba(0,0,0,.85)');
+  ctx.translate(1.5, 1.5); draw('#d6d8da');
+  ctx.restore();
+}
+// логотип как гравировка: тёмные части логотипа становятся светлыми бороздками
+const engravedCache = new Map();
+function engravedLogo(img, w, h, px) {
+  const key = img.src + '|' + w + 'x' + h;
+  if (engravedCache.has(key)) return engravedCache.get(key);
+  const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h));
+  const x = c.getContext('2d'); x.imageSmoothingEnabled = !px; x.drawImage(img, 0, 0, c.width, c.height);
+  let d; try { d = x.getImageData(0, 0, c.width, c.height); } catch (e) { engravedCache.set(key, img); return img; }
+  const a = d.data; let dark = 0, op = 0;
+  for (let i = 0; i < a.length; i += 4) if (a[i + 3] > 40) { op++; if ((a[i] + a[i + 1] + a[i + 2]) / 3 < 140) dark++; }
+  const invert = op && dark / op < 0.12;      // логотип светлый на прозрачном — гравируем светлое
+  for (let i = 0; i < a.length; i += 4) {
+    const L = (a[i] * .3 + a[i + 1] * .59 + a[i + 2] * .11) / 255, al = a[i + 3] / 255;
+    const k = Math.min(1, Math.max(0, (invert ? L : 1 - L) * 1.25)) * al;
+    a[i] = 214; a[i + 1] = 216; a[i + 2] = 219; a[i + 3] = Math.round(k * 255);
+  }
+  x.putImageData(d, 0, 0);
+  engravedCache.set(key, c); return c;
+}
+function lampada(ctx, x, y, s) {               // красная лампадка у подножия, как на фото
+  ctx.save();
+  const g = ctx.createLinearGradient(x - s, 0, x + s, 0);
+  g.addColorStop(0, '#7a0c0c'); g.addColorStop(.45, '#e0301e'); g.addColorStop(1, '#8c1010');
+  ctx.fillStyle = g; ctx.beginPath();
+  ctx.moveTo(x - s, y - s * 1.2); ctx.lineTo(x + s, y - s * 1.2); ctx.lineTo(x + s * .8, y); ctx.lineTo(x - s * .8, y); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#5a0707'; ctx.beginPath(); ctx.ellipse(x, y - s * 1.2, s, s * .22, 0, 0, Math.PI * 2); ctx.fill();
+  const f = ctx.createRadialGradient(x, y - s * 1.7, 1, x, y - s * 1.6, s * 1.1);
+  f.addColorStop(0, 'rgba(255,240,170,.95)'); f.addColorStop(.35, 'rgba(255,170,60,.55)'); f.addColorStop(1, 'rgba(255,120,0,0)');
+  ctx.fillStyle = f; ctx.beginPath(); ctx.arc(x, y - s * 1.6, s * 1.1, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+// плита целиком: x,y — левый верх, w,h — сама плита (без цоколя)
+function drawTomb(ctx, site, art, x, y, w, h, sc) {
+  const wave = h * 0.13, baseH = h * 0.085, baseX = x - w * 0.08, baseW = w * 1.16;
+  // тень и цоколь
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.7)'; ctx.shadowBlur = 40 * sc; ctx.shadowOffsetY = 12 * sc;
+  ctx.fillStyle = '#111'; tombPath(ctx, x, y, w, h, wave); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.beginPath(); ctx.rect(baseX, y + h - 2, baseW, baseH); ctx.clip();
+  granite(ctx, baseX, y + h - 2, baseW, baseH, 3);
+  ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(baseX, y + h - 2, baseW, 2 * sc);
+  ctx.restore();
+  // плита
+  ctx.save(); tombPath(ctx, x, y, w, h, wave); ctx.clip();
+  granite(ctx, x, y, w, h, 11);
+  ctx.restore();
+  ctx.save(); tombPath(ctx, x, y, w, h, wave); ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 2 * sc; ctx.stroke(); ctx.restore();
+  // содержимое: логотип, имя, годы, эпитафия
+  const cx = x + w / 2, top = y + wave * 0.9, usable = h - wave * 0.9;
+  let ny;
+  if (art.logo) {
+    const iw = art.logo.naturalWidth || art.logo.width, ih = art.logo.naturalHeight || art.logo.height;
+    const bw = w * 0.66, bh = usable * 0.36;
+    let k = Math.min(bw / iw, bh / ih); if (art.px) k = Math.max(1, Math.floor(k));
+    const dw = iw * k, dh = ih * k, dx = cx - dw / 2, dy = top + usable * 0.06 + (bh - dh) / 2;
+    const e = engravedLogo(art.logo, dw, dh, art.px);
+    ctx.save(); ctx.imageSmoothingEnabled = !art.px;
+    ctx.globalAlpha = .9; ctx.drawImage(e, dx - 1.5, dy - 1.5, dw, dh);
+    ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = .5; ctx.drawImage(e, dx + 1, dy + 1, dw, dh);
+    ctx.restore();
+    ny = top + usable * 0.58;
+  } else ny = top + usable * 0.42;
+  let fs = Math.round(usable * (art.logo ? 0.15 : 0.2));
+  ctx.font = `${fs}px ${SCRIPT}`;
+  while (ctx.measureText(site.name).width > w * 0.84 && fs > 14) { fs -= 2; ctx.font = `${fs}px ${SCRIPT}`; }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  engrave(ctx, c => { ctx.fillStyle = c; ctx.fillText(site.name, cx, ny); });
+  const yfs = Math.round(usable * 0.065);
+  ctx.font = `${yfs}px Georgia, "Times New Roman", serif`;
+  const years = site.years.replace(/–/g, ' — ');
+  engrave(ctx, c => { ctx.fillStyle = c; ctx.fillText(years, cx, ny + yfs * 1.9); });
+  const efs = Math.round(usable * 0.058);
+  ctx.font = `${efs}px ${SCRIPT}`;
+  engrave(ctx, c => { ctx.fillStyle = c; ctx.fillText('Помним. Любим. Скорбим.', cx + w * 0.12, ny + yfs * 1.9 + efs * 2.6); });
+  lampada(ctx, x + w * 0.1, y + h + baseH * 0.55, 16 * sc);
+}
+
+const pairsWord = n => { const a = n % 10, b = n % 100; return n + (a === 1 && b !== 11 ? ' пару' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? ' пары' : ' пар'); };
 function drawStory(cv, w, path, art) {
   const ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
@@ -574,23 +691,15 @@ function drawStory(cv, w, path, art) {
   ctx.font = '900 54px Impact, "Arial Black", sans-serif'; ctx.fillText('КЛАДБИЩЕ РУНЕТА', W / 2, 292);
   ctx.font = '900 34px Impact, "Arial Black", sans-serif'; ctx.fillText(`МОЙ ЛЮБИМЫЙ УГОЛОК ИЗ ${N}`, W / 2, 358);
   ctx.shadowColor = 'transparent';
-  // окно с победителем
-  const X = 70, Y = 430, WW = W - 140, HH = 700;
-  const inner = win98(ctx, X, Y, WW, HH, 'победитель.exe', 30);
-  const pY = inner + 26, pH = HH - (inner - Y) - 130;
-  ctx.fillStyle = '#fff'; ctx.fillRect(X + 26, pY, WW - 52, pH);
-  ctx.fillStyle = '#808080'; ctx.fillRect(X + 26, pY, WW - 52, 4); ctx.fillRect(X + 26, pY, 4, pH);
-  drawEmblem(ctx, w, art, X + 26, pY, WW - 52, pH, 92);
-  ctx.fillStyle = '#000'; ctx.fillRect(X + 26, Y + HH - 92, WW - 52, 62);
-  ctx.fillStyle = '#fff'; ctx.font = 'bold 32px "Courier New", monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(`${w.cat.toUpperCase()} · ${w.years}`, W / 2, Y + HH - 60);
-  glitchStrips(ctx, W, pY, Y + HH - 100, 4, [[pY + pH - 150, pY + pH]].concat(art.logo ? [] : [[pY + pH * .2, pY + pH * .8]]));
+  // надгробие победителя
+  const X = 230, Y = 430, WW = W - 460, HH = 740;
+  drawTomb(ctx, w, art, X, Y, WW, HH, 1.6);
   // кого обыграл
   const urlY = 1560;
-  let y = Y + HH + 60;
+  let y = Y + HH + 110;
   ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = '#fff';
   ctx.font = '800 36px "Trebuchet MS", Arial, sans-serif';
-  ctx.fillText(`прошёл ${path.length} пар и обыграл:`, W / 2, y);
+  ctx.fillText(`прошёл ${pairsWord(path.length)} и обыграл:`, W / 2, y);
   y += 70;
   flowStrike(ctx, path.map(p => p.beat.name), 90, y, W - 180, urlY - 50 - y, 58, 'center');
   ctx.fillStyle = '#fff'; ctx.font = '900 34px "Trebuchet MS", Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
@@ -609,20 +718,11 @@ function drawWide(cv, w, path, art) {
   ctx.font = '900 36px Impact, "Arial Black", sans-serif'; ctx.fillText('КЛАДБИЩЕ РУНЕТА', 50, 38);
   ctx.font = '900 22px Impact, "Arial Black", sans-serif'; ctx.fillText(`МОЙ ЛЮБИМЫЙ УГОЛОК ИЗ ${N}`, 50, 82);
   ctx.shadowColor = 'transparent';
-  const X = 50, Y = 130, WW = 640, HH = 460;
-  const inner = win98(ctx, X, Y, WW, HH, 'победитель.exe', 20);
-  const pY = inner + 18, pH = HH - (inner - Y) - 92;
-  ctx.fillStyle = '#fff'; ctx.fillRect(X + 18, pY, WW - 36, pH);
-  ctx.fillStyle = '#808080'; ctx.fillRect(X + 18, pY, WW - 36, 3); ctx.fillRect(X + 18, pY, 3, pH);
-  drawEmblem(ctx, w, art, X + 18, pY, WW - 36, pH, 54);
-  ctx.fillStyle = '#000'; ctx.fillRect(X + 18, Y + HH - 66, WW - 36, 46);
-  ctx.fillStyle = '#fff'; ctx.font = 'bold 22px "Courier New", monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(`${w.cat.toUpperCase()} · ${w.years}`, X + WW / 2, Y + HH - 43);
-  glitchStrips(ctx, W * 0.6, pY, Y + HH - 70, 3, [[pY + pH - 90, pY + pH]].concat(art.logo ? [] : [[pY + pH * .2, pY + pH * .8]]));
+  drawTomb(ctx, w, art, 150, 130, 420, 445, 1);
   const RX = 740, RW = W - RX - 50;
   ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = '#fff';
   ctx.font = '800 24px "Trebuchet MS", Arial, sans-serif';
-  wrap(ctx, `прошёл ${path.length} пар и обыграл:`, RW).forEach((l, i) => ctx.fillText(l, RX, 140 + i * 32));
+  wrap(ctx, `прошёл ${pairsWord(path.length)} и обыграл:`, RW).forEach((l, i) => ctx.fillText(l, RX, 140 + i * 32));
   flowStrike(ctx, path.map(p => p.beat.name), RX, 200, RW, 360, 40, 'left');
   ctx.fillStyle = '#fff'; ctx.font = '900 24px "Trebuchet MS", Arial, sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
   ctx.fillText(SITE_URL, W - 50, H - 34);
