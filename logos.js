@@ -12,9 +12,9 @@ window.LOGOS={
 "px": true
 },
 "Башорг": {
-"src": "logos/basorg.gif",
-"from": "Wayback Machine",
-"ref": null,
+"src": "logos/bashim-2019.svg",
+"from": "шапка bash.im 2019 (векторная перерисовка)",
+"ref": "https://ru.wikipedia.org/wiki/Bash.im",
 "px": false
 },
 "Упячка": {
@@ -84,10 +84,10 @@ window.LOGOS={
 "px": false
 },
 "FunkySouls": {
-"src": "logos/funkysouls.gif",
-"from": "Wayback Machine, 2006",
-"ref": "https://web.archive.org/web/20060101043513/funkysouls.com",
-"px": true
+"src": "logos/funkysouls-forum.gif",
+"from": "Wayback Machine, форум FunkySouls 2007",
+"ref": "https://web.archive.org/web/2007/http://forum.funkysouls.com/style_images/1/FunkySouls.gif",
+"px": false
 },
 "Killmepls": {
 "src": "logos/killmepls.png",
@@ -369,6 +369,12 @@ window.LOGOS={
 "src": "logos/notalone.png",
 "from": "Wayback Machine, 2018",
 "ref": "https://web.archive.org/web/20180227193829/http://notalone.tv/",
+"px": false
+},
+"W-O-S": {
+"src": "logos/w-o-s-2012.svg",
+"from": "шапка w-o-s.ru 2012, Wayback Machine (векторная перерисовка)",
+"ref": "https://web.archive.org/web/20120530020348/http://w-o-s.ru/",
 "px": false
 }
 };

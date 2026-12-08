@@ -89,10 +89,12 @@ function buildHero() {
   const frag = document.createDocumentFragment();
   for (const s of order) {
     const c = document.createElement('div'); c.className = 'wa-cell';
-    c.appendChild(wordArt(s)); frag.appendChild(c);
+    const lg = logoImg(s, 'hb-logo');                       // логотип, как на кладбище; нет логотипа — WordArt
+    if (lg) { c.classList.add('hb-has-logo'); c.appendChild(lg); } else c.appendChild(wordArt(s));
+    frag.appendChild(c);
   }
   bg.appendChild(frag);
-  requestAnimationFrame(() => $$('.wa-cell', bg).forEach(c => fit(c.firstChild, c, 30, 9)));
+  requestAnimationFrame(() => $$('.wa-cell:not(.hb-has-logo)', bg).forEach(c => fit(c.firstChild, c, 30, 9)));
   $('#count-sites').textContent = SITES.length;
 }
 
@@ -126,7 +128,7 @@ function buildArchive() {
     d[i*4] = d[i*4+1] = d[i*4+2] = v; d[i*4+3] = 255;
   }
   const pts = [], cols = [[255,0,255],[0,255,255],[255,255,0]];
-  for (let k = 0; k < Math.round(455 / 10); k++) {
+  for (let k = 0; k < Math.round((3322 + 172) / 10); k++) {
     const x = Math.floor(Math.random() * W), y = Math.floor(Math.random() * H), c = cols[k % 3];
     const i = (y * W + x) * 4; d[i] = c[0]; d[i+1] = c[1]; d[i+2] = c[2];
     pts.push([x, y]);
@@ -263,30 +265,39 @@ function randomGlitches() {
 // ---------- сетка из всех явлений ----------
 // все SITES в одной сетке на выбывание; лишние места — «проход без пары» для самых популярных
 const SHOTS = window.SHOTS || {};
-const BKEY = 'pamyat_bracket_v2';
-const N = SITES.length;
-const SLOTS = 1 << Math.ceil(Math.log2(Math.max(2, N)));
-const NR = Math.log2(SLOTS);              // раундов
-const TOTAL_PAIRS = N - 1;                 // реальных выборов
+const BKEY = 'pamyat_bracket_v3';
+// два режима: короткий случайный набор (16 сайтов, 15 пар) и полная игра (все сайты)
+const QUICK = 16;
+let MODE = 'quick', POOL = [], N = 0, SLOTS = 2, NR = 1, TOTAL_PAIRS = 0;
+function setPool(mode, pool) {
+  MODE = mode;
+  POOL = pool || (mode === 'full' ? SITES.map(s => s.id)
+    // быстрая игра: случайные 16, но с перевесом в пользу известных, чтобы пары были узнаваемыми
+    : SITES.map(s => ({ id: s.id, k: Math.random() * (1 + s.n / 3) })).sort((x, y) => y.k - x.k).slice(0, QUICK).map(x => x.id));
+  N = POOL.length; SLOTS = 1 << Math.ceil(Math.log2(Math.max(2, N))); NR = Math.log2(SLOTS); TOTAL_PAIRS = N - 1;
+  $$('.mode-btn').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === MODE));
+}
 const roundName = r => { const m = SLOTS >> (r + 1); return m === 1 ? 'Финал' : m === 2 ? 'Полуфинал' : m === 4 ? 'Четвертьфинал' : `1/${m} финала`; };
 const byId = id => (id === null || id === undefined) ? null : SITES[id];
 const B = { rounds: [], champ: null };   // rounds[r] = [{a,b,w}] (id или null)
 const isReal = m => m.a !== null && m.b !== null;
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-function save() { try { localStorage.setItem(BKEY, JSON.stringify({ n: N, rounds: B.rounds.map(r => r.map(m => [m.a, m.b, m.w])) })); } catch (e) {} }
+function save() { try { localStorage.setItem(BKEY, JSON.stringify({ mode: MODE, pool: POOL, rounds: B.rounds.map(r => r.map(m => [m.a, m.b, m.w])) })); } catch (e) {} }
 function load() {
   try {
     const d = JSON.parse(localStorage.getItem(BKEY) || 'null');
-    if (!d || d.n !== N || !Array.isArray(d.rounds) || !d.rounds.length) return false;
+    if (!d || !Array.isArray(d.pool) || !d.pool.every(id => SITES[id]) || !Array.isArray(d.rounds) || !d.rounds.length) return false;
+    setPool(d.mode === 'full' ? 'full' : 'quick', d.pool);
     B.rounds = d.rounds.map(r => r.map(([a, b, w]) => ({ a, b, w })));
     return true;
   } catch (e) { return false; }
 }
-function bracketStart(fresh) {
+function bracketStart(fresh, mode) {
   B.champ = null;
   if (fresh || !load()) {
+    setPool(mode || MODE);
     const byes = SLOTS - N;
-    const ranked = SITES.map(s => ({ id: s.id, k: s.n + Math.random() * 1.5 })).sort((x, y) => y.k - x.k).map(x => x.id);
+    const ranked = POOL.map(id => ({ id, k: SITES[id].n + Math.random() * 1.5 })).sort((x, y) => y.k - x.k).map(x => x.id);
     const seeded = ranked.slice(0, byes), rest = shuffle(ranked.slice(byes));
     const r0 = seeded.map(id => ({ a: id, b: null, w: id }));
     for (let i = 0; i < rest.length; i += 2) r0.push({ a: rest[i], b: rest[i + 1], w: null });
@@ -359,7 +370,7 @@ function renderBracket() {
   cols.push(`<div class="bk-c bk-mid"><div class="bk-h">Финал</div><div class="bk-cells">${cell(fin, NR - 1, 0)}<div class="bk-champ">${B.champ ? esc(B.champ.name) : '?'}</div></div></div>`);
   for (let r = NR - 2; r >= 0; r--) cols.push(col(r, 1, 'r'));
   const el = $('#bracket'); el.innerHTML = cols.join('');
-  el.style.setProperty('--cols', cols.length);
+  el.style.setProperty('--cols', cols.length); el.classList.toggle('bk-small', SLOTS <= 16);
   const cur = $('.bk-cur', el), sc = el.parentElement;
   if (cur && sc.scrollWidth > sc.clientWidth) {
     const cr = cur.getBoundingClientRect(), sr = sc.getBoundingClientRect();
@@ -637,9 +648,15 @@ function bindDuel() {
   $('#duel-b').addEventListener('click', () => choose('b'));
   $('#duel-skip').addEventListener('click', duelSkip);
   $('#duel-auto').addEventListener('click', duelAuto);
-  $('#duel-reseed').addEventListener('click', () => { if (confirm('Сбросить все выборы и начать сетку заново?')) bracketStart(true); });
-  $('#again-btn').addEventListener('click', () => { bracketStart(true); $('#duel').scrollIntoView({ behavior: 'smooth' }); });
-  $('#duel-total-sites').textContent = N; $('#duel-total-pairs').textContent = TOTAL_PAIRS;
+  $('#duel-reseed').addEventListener('click', () => { if (confirm('Сбросить все выборы и начать сетку заново?')) bracketStart(true, MODE); });
+  $('#again-btn').addEventListener('click', () => { bracketStart(true, MODE); $('#duel').scrollIntoView({ behavior: 'smooth' }); });
+  $$('.mode-btn').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.mode === MODE) return;
+    if (pairsDone() > 0 && !B.champ && !confirm('Начать другую игру? Текущие выборы сбросятся.')) return;
+    window.track && track('bracket_mode', { mode: b.dataset.mode });
+    bracketStart(true, b.dataset.mode);
+  }));
+  $('#mode-full-n').textContent = SITES.length; $('#mode-full-pairs').textContent = SITES.length - 1;
   $('#download-story').addEventListener('click', () => download($('#story-canvas'), 'runet-story.png'));
   $('#download-wide').addEventListener('click', () => download($('#wide-canvas'), 'runet.png'));
   $('#share-btn').addEventListener('click', doShare);
@@ -665,11 +682,8 @@ function bindToc() {
 }
 
 // ---------- старт ----------
-// уведомление об обновлении и «поделиться сайтом»
+// «поделиться сайтом»
 (function () {
-  const n = $('#updateNotice'), KEY = 'pamyat_notice_2026_12_06b';
-  try { if (!localStorage.getItem(KEY)) n.hidden = false; } catch (e) { n.hidden = false; }
-  $('#updateNoticeClose').addEventListener('click', () => { n.hidden = true; try { localStorage.setItem(KEY, '1'); } catch (e) {} });
   $('#share-site').addEventListener('click', async e => {
     e.preventDefault();
     const data = { title: document.title, text: 'Кладбище старого рунета', url: location.href.split('#')[0] };

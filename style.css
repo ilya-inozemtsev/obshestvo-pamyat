@@ -479,3 +479,35 @@ details.cut[open]>summary{margin-bottom:12px}
 .sav-page{display:block;border:2px inset #fff;line-height:0}
 .sav-page img{width:100%;height:auto;display:block}
 .sav-note{margin:0;font:13px/1.45 Tahoma,sans-serif}
+/* фон hero: логотипы на белых плитках, как на кладбище */
+#hero-bg{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;opacity:.32;filter:grayscale(.5) contrast(1.1)}
+#hero-bg .wa-cell{height:auto;aspect-ratio:1;background:#fff;padding:12px}
+#hero-bg .hb-logo{max-width:86%;max-height:70%;object-fit:contain}
+#hero-bg .hb-logo.px{width:56px;height:56px;image-rendering:pixelated}
+/* подписаться/поддержать: вертикальное окно, едет вместе со страницей */
+.side-soc{display:none}
+@media (min-width:1100px){
+  .side-soc{display:block;position:fixed;left:12px;top:50%;transform:translateY(-50%);z-index:40;width:150px;font:12px Tahoma, sans-serif}
+  .side-soc .win-body{padding:8px}
+  .side-soc .label{margin:4px 0 4px;font:bold 10px Tahoma, sans-serif;letter-spacing:.08em;color:#555}
+  .side-soc .label + .side-list{margin-bottom:8px}
+  .side-list{display:flex;flex-direction:column;gap:3px}
+  .side-list .soc{padding:5px 6px;border:1px solid #000;background:#fff;color:#000;font-size:12px}
+  .side-list .soc:hover{background:#000;color:#fff}
+  .topbar .tb-soc{display:none}
+}
+@media (min-width:1100px) and (max-width:1399px){
+  .side-soc{width:auto}
+  .side-soc .win-title span,.side-soc .label,.side-list .soc span{display:none}
+  .side-soc .label + .side-list{margin-bottom:10px}
+  .side-list .soc{justify-content:center;padding:7px}
+  .side-list .soc svg{width:18px;height:18px}
+}
+/* выбор режима сетки */
+.duel-modes{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:0 auto 18px;max-width:900px}
+.mode-btn{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:10px 14px;min-width:260px;flex:1 1 260px}
+.mode-btn b{font-size:15px}
+.mode-btn span{font-size:12px;font-weight:normal}
+.mode-btn i{font-style:normal}
+.mode-btn[aria-pressed="true"]{background:#000;color:#fff;box-shadow:inset 2px 2px #444, 3px 0 var(--g1), -3px 0 var(--g2)}
+.bracket2.bk-small .bk-cells{min-height:320px}

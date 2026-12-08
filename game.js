@@ -8,11 +8,6 @@ const root = document.getElementById('cat-game');
 if (!root) return;
 const cv = root.querySelector('canvas'), ctx = cv.getContext('2d');
 const W = 640, H = 480;
-const ORIGINAL_RECORDS = [ // книга рекордов VKids, апрель 2002 (web.archive.org)
-  ['lynx', 3143], ['kykysya', 2542], ['Shanti', 2418], ['Nastusha2002', 2392], ['chicane', 2312],
-  ['snowflake', 2308], ['EatFromMyAss', 2296], ['rudex', 2266], ['cain', 2234], ['Koodookat', 2208]
-];
-const RKEY = 'pamyat_cat_records';
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = a => a[Math.floor(Math.random() * a.length)];
 
@@ -127,7 +122,7 @@ function update(dt) {
   S.splashes.forEach(s => s.t += dt * 2.5); S.splashes = S.splashes.filter(s => s.t < 1);
   S.texts.forEach(t => { t.life -= dt; t.y -= 30 * dt; }); S.texts = S.texts.filter(t => t.life > 0);
   if (S.gone >= S.total) { S.score += Math.round(S.time) * 4 + Math.round(S.sleep); mode = 'clear'; return; }
-  if (S.time <= 0 || S.sleep <= 0) { mode = 'over'; S.reason = S.sleep <= 0 ? 'Вы так и не уснули.' : 'Наступило утро.'; showRecordForm(); }
+  if (S.time <= 0 || S.sleep <= 0) { mode = 'over'; S.reason = S.sleep <= 0 ? 'Вы так и не уснули.' : 'Наступило утро.'; }
 }
 
 // ---------- рисование ----------
@@ -343,7 +338,7 @@ function draw() {
   }
   if (mode === 'title') panel('МАРТОВСКИЙ КОТ', ['Полно кошек мешают вам спать.', 'Облейте каждую котяру водой три раза —', 'одно попадание её парализует.', 'С каждым уровнем котов больше, а ночь короче.'], 'НАЧАТЬ');
   else if (mode === 'clear') panel(`УРОВЕНЬ ${S.level} ПРОЙДЕН`, [`Очки: ${S.score}`, `Сон восстановлен на 30%`, `Дальше котов будет больше.`], 'ДАЛЬШЕ');
-  else if (mode === 'over') panel('ИГРА ОКОНЧЕНА', [S.reason, `Ваш результат: ${S.score}`, `Уровень: ${S.level}`, rankText()], 'ЕЩЁ РАЗ');
+  else if (mode === 'over') panel('ИГРА ОКОНЧЕНА', [S.reason, `Ваш результат: ${S.score}`, `Уровень: ${S.level}`], 'ЕЩЁ РАЗ');
   else if (paused) panel('ПАУЗА', ['Коты ждут.'], 'ПРОДОЛЖИТЬ');
 }
 function loop(t) {
@@ -358,7 +353,7 @@ cv.addEventListener('pointermove', e => { mouse = pos(e); });
 cv.addEventListener('pointerdown', e => {
   e.preventDefault();
   const p = pos(e); mouse = p;
-  if (mode === 'title' || mode === 'over') { if (mode === 'over') hideRecordForm(); newGame(); return; }
+  if (mode === 'title' || mode === 'over') { newGame(); return; }
   if (mode === 'clear') { S.level++; startLevel(); return; }
   if (Math.hypot(p.x - 32, p.y - 32) < 26 || paused) { paused = !paused; return; }
   throwWater(p.x, p.y);
@@ -370,31 +365,5 @@ new IntersectionObserver(es => es.forEach(en => {
   else if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); }
 })).observe(cv);
 
-// ---------- книга рекордов ----------
-function myRecords() { try { return JSON.parse(localStorage.getItem(RKEY) || '[]'); } catch (e) { return []; } }
-function allRecords() {
-  return ORIGINAL_RECORDS.map(([n, s]) => ({ n, s, old: true })).concat(myRecords().map(r => ({ n: r.n, s: r.s, me: true })))
-    .sort((a, b) => b.s - a.s);
-}
-function rankText() {
-  const place = ORIGINAL_RECORDS.filter(([, s]) => s > S.score).length + 1;
-  return place <= 10 ? `Это ${place}-е место в книге рекордов 2002 года!` : `До 10-го места в 2002-м: ${ORIGINAL_RECORDS[9][1] - S.score} очков`;
-}
-function renderRecords() {
-  const t = root.querySelector('.cat-records tbody'); if (!t) return;
-  t.innerHTML = allRecords().slice(0, 12).map((r, i) => `<tr class="${r.me ? 'me' : ''}"><td>${i + 1}.</td><td>${r.n.replace(/[<>&]/g, '')}${r.old ? '' : ' <small>(2026)</small>'}</td><td>${r.s}</td></tr>`).join('');
-}
-const form = root.querySelector('.cat-form');
-function showRecordForm() { if (!form || S.score <= 0) return; form.hidden = false; form.querySelector('input').value = ''; }
-function hideRecordForm() { if (form) form.hidden = true; }
-if (form) form.addEventListener('submit', e => {
-  e.preventDefault();
-  const n = (form.querySelector('input').value || 'Аноним').trim().slice(0, 16);
-  const r = myRecords(); r.push({ n, s: S.score }); r.sort((a, b) => b.s - a.s);
-  try { localStorage.setItem(RKEY, JSON.stringify(r.slice(0, 10))); } catch (err) {}
-  hideRecordForm(); renderRecords();
-  window.track && track('cat_game_record', { score: S.score, level: S.level });
-});
-renderRecords();
 draw();
 })();

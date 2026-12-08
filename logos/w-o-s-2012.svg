@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 470 70" width="470" height="70">
+  <!-- векторная перерисовка логотипа W→O→S из шапки w-o-s.ru (2012) -->
+  <g font-family="'Helvetica Neue', Arial, sans-serif" font-weight="300" font-size="64">
+    <text x="0" y="58" fill="#2a63ff">W</text>
+    <text x="215" y="58" fill="#222">O</text>
+    <text x="420" y="58" fill="#222">S</text>
+  </g>
+  <g fill="none" stroke="#111" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M78 36h105M164 19l19 17-19 17"/>
+    <path d="M285 36h105M371 19l19 17-19 17"/>
+  </g>
+</svg>
