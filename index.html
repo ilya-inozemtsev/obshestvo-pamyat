@@ -31,7 +31,7 @@
 {"@context":"https://schema.org","@type":"Article","headline":"Кладбище рунета — собрание забытых сайтов","description":"Кладбище старого рунета: Лурк, Упячка, Кроватка, Народ.ру, Башорг и ещё 90 сайтов, которых больше нет. Найдите свой уголок сети, выберите любимый в игре и узнайте, почему интернет ничего не помнит.","author":{"@type":"Person","name":"Илья Иноземцев"},"inLanguage":"ru","url":"https://runet.inozemtsev.lol/","image":{"@type":"ImageObject","url":"https://runet.inozemtsev.lol/og-image.png?v=3","width":1200,"height":630}}
 </script>
 <script src="consent.js?v=3"></script>
-<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="style.css?v=21">
 </head>
 <body>
 
@@ -225,12 +225,12 @@
           <div class="win-title"><span>почти_готово.exe</span><span class="win-btns"><i>_</i><i>□</i><i>×</i></span></div>
           <div class="win-body">
             <p class="gate-title">Картинка с вашим любимым сайтом готова</p>
-            <p class="gate-text">Оставьте email — и сразу покажем её. Иногда будем присылать письма о новых сайтах на кладбище и других проектах.</p>
+            <p class="gate-text">Хотите следить за новыми проектами? Оставьте email — будем иногда присылать письма о новых сайтах на кладбище и других моих проектах. Не хотите — просто пропустите этот шаг.</p>
             <input type="email" id="gate-email" name="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required>
             <label class="gate-consent"><input type="checkbox" id="gate-agree" required>
               <span>Соглашаюсь, чтобы мой email сохранили и присылали на него письма о проекте «Кладбище рунета». Отписаться и удалить адрес можно в любой момент. Подробнее — в <a href="privacy/" target="_blank" rel="noopener">политике конфиденциальности</a>.</span></label>
             <p class="gate-err" id="gate-err" hidden></p>
-            <button class="btn98 btn-strong" type="submit">Показать картинку</button>
+            <div class="gate-actions"><button class="btn98 btn-strong" type="submit">Подписаться и показать картинку</button><button class="btn98" type="button" id="gate-skip">Пропустить →</button></div>
           </div>
         </form>
         <div class="result-wrap">
@@ -346,7 +346,7 @@
 <script src="data.js?v=2"></script>
 <script src="logos.js?v=18"></script>
 <script src="shots.js?v=18"></script>
-<script src="app.js?v=20"></script>
+<script src="app.js?v=21"></script>
 <script src="game.js?v=18"></script>
 </body>
 </html>

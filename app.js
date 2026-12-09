@@ -465,10 +465,16 @@ function bindGate() {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return fail('Проверьте email.');
     if (!$('#gate-agree').checked) return fail('Отметьте согласие, чтобы продолжить.');
     err.hidden = true;
-    const btn = e.currentTarget.querySelector('button'); btn.disabled = true; btn.textContent = 'Секунду…';
-    try { await sendLead(email); } catch (x) { btn.disabled = false; btn.textContent = 'Показать картинку'; return fail('Не получилось отправить. Проверьте интернет и попробуйте ещё раз.'); }
+    const btn = e.currentTarget.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Секунду…';
+    try { await sendLead(email); } catch (x) { btn.disabled = false; btn.textContent = 'Подписаться и показать картинку'; return fail('Не получилось отправить. Проверьте интернет и попробуйте ещё раз.'); }
     try { localStorage.setItem(LEAD_KEY, JSON.stringify({ v: CONSENT_VERSION, ts: Date.now() })); } catch (x) {}
     window.track && track('lead_submit', { winner: B.champ && B.champ.name });
+    showGate(false);
+    $('#duel-result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  // Почта необязательна: картинку можно получить и без неё.
+  $('#gate-skip').addEventListener('click', () => {
+    window.track && track('lead_skip', { winner: B.champ && B.champ.name });
     showGate(false);
     $('#duel-result').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });

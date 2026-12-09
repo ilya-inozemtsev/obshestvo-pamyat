@@ -525,5 +525,6 @@ details.cut[open]>summary{margin-bottom:12px}
 .gate-consent input{margin:2px 0 0;width:17px;height:17px;flex:none}
 .gate-consent a{color:#000}
 .gate-err{margin:0;color:#c00;font-weight:bold;font-size:14px}
-.result-gate .btn98{align-self:flex-start;margin:0}
+.gate-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.result-gate .btn98{margin:0}
 .result-gate .btn98:disabled{opacity:.6}
